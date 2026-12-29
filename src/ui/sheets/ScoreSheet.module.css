@@ -9,3 +9,12 @@
 }
 .preview, .error { min-height: 44px; text-align: center; }
 .error { color: var(--bad); }
+/* The field is focused as soon as the sheet opens: the caret is enough, no outline box. */
+.value:focus-visible { outline: none; }
+
+@media (max-height: 700px) {
+  .form { gap: 6px; }
+  .value { font-size: 40px; }
+  .preview, .error { min-height: 24px; }
+  .form button { min-height: 44px; }
+}

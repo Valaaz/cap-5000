@@ -11,3 +11,14 @@
 .threat > div:first-child > div:first-child, .threat .gap { color: var(--bad); }
 .actions { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* Small phones: everything must fit without scrolling. */
+@media (max-height: 700px) {
+  .screen { gap: 8px; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 10px; }
+  .total { font-size: 64px; }
+  .fact { min-height: 62px; font-size: 16px; }
+  .gap { font-size: 28px; }
+  .actions { gap: 8px; }
+  .actions button { min-height: 48px; }
+}
+.row button { padding: 0 6px; }
