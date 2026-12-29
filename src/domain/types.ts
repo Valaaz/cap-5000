@@ -1,0 +1,50 @@
+export type PlayerId = string;
+
+type Meta = { id: string; at: number; author: string };
+
+export type TurnAction = Meta & { type: 'turn'; playerId: PlayerId; points: number };
+
+export type Action =
+  | TurnAction
+  | (Meta & { type: 'reset'; playerId: PlayerId })
+  | (Meta & { type: 'addPlayer'; playerId: PlayerId; name: string })
+  | (Meta & { type: 'removePlayer'; playerId: PlayerId });
+
+export type Settings = { target: number; opening: number };
+
+export type Game = {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  settings: Settings;
+  players: { id: PlayerId; name: string }[];
+  actions: Action[];
+};
+
+export type PlayerState = {
+  id: PlayerId;
+  name: string;
+  total: number;
+  opened: boolean;
+  removed: boolean;
+};
+
+export type Refusal = 'belowOpening' | 'overTarget';
+
+/** What one action did. `total` is the acting player's total after it. */
+export type Entry = {
+  action: Action;
+  total: number;
+  refused?: Refusal;
+  resets: PlayerId[];
+  ignored: boolean;
+};
+
+export type GameState = {
+  order: PlayerId[];
+  players: Record<PlayerId, PlayerState>;
+  currentPlayerId: PlayerId;
+  zombie: { holderId: PlayerId; pending: PlayerId[] } | null;
+  winnerId: PlayerId | null;
+  log: Entry[];
+};
