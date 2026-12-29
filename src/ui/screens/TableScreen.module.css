@@ -1,8 +1,19 @@
-.screen { composes: screen from './screen.module.css'; height: 100dvh; min-height: 0; }
+.screen { composes: screen from './screen.module.css'; width: max-content; min-width: 100%; }
+/* The page scrolls both ways: the title and the hint stay in view. */
+.pinned {
+  position: sticky;
+  left: 20px;
+  width: calc(min(100vw, 480px) - 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (orientation: landscape) {
+  .pinned { width: calc(min(100vw, 960px) - 40px); }
+}
+/* No overflow here: it would stop the headers and totals from sticking to the screen. */
 .scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  flex: 1 0 auto;
   border-radius: 18px;
   background: var(--card);
   color: var(--ink);
@@ -10,7 +21,7 @@
 }
 .table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: center; }
 .table th, .table td { padding: 8px 6px; border-bottom: 1px solid var(--line); font-weight: 400; }
-.table thead th { position: sticky; top: 0; z-index: 2; min-width: 76px; background: var(--card); border-bottom-width: 3px; }
+.table thead th { position: sticky; top: env(safe-area-inset-top); z-index: 2; min-width: 76px; background: var(--card); border-bottom-width: 3px; }
 .table tbody th, .table thead th:first-child, .table tfoot th { position: sticky; left: 0; }
 .table tbody th { z-index: 1; min-width: 44px; background: var(--card); color: var(--muted); border-right: 3px solid var(--line); }
 .table thead th:first-child { z-index: 3; min-width: 44px; }

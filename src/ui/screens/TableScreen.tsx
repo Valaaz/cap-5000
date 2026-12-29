@@ -31,11 +31,13 @@ export function TableScreen({ api, onBack }: { api: GameApi; onBack: () => void 
   const players = state.order.map((id) => state.players[id]);
   return (
     <main className={styles.screen} data-wide>
-      <TopBar title={t('table')}>
-        <Button variant="pill" onClick={onBack}>{t('back')}</Button>
-      </TopBar>
-      <p className={styles.hint}>{t('correctHint')}</p>
-      <div className={styles.scroll} tabIndex={0} role="region" aria-label={t('tableLabel')}>
+      <div className={styles.pinned}>
+        <TopBar title={t('table')}>
+          <Button variant="pill" onClick={onBack}>{t('back')}</Button>
+        </TopBar>
+        <p className={styles.hint}>{t('correctHint')}</p>
+      </div>
+      <div className={styles.scroll} role="region" aria-label={t('tableLabel')}>
         <table className={styles.table}>
           <thead>
             <tr>
