@@ -6,6 +6,7 @@ import type { GameApi } from '../../state/useGame';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { TopBar } from '../components/TopBar';
+import { ZombieBanner } from '../components/ZombieBanner';
 import { SettingsSheet } from '../sheets/SettingsSheet';
 import styles from './LeaderboardScreen.module.css';
 
@@ -53,11 +54,13 @@ export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewG
       <TopBar title={t('leaderboard')}>
         <Button variant="pill" onClick={onBack}>{t('back')}</Button>
       </TopBar>
+      <ZombieBanner state={state} target={api.game.settings.target} />
       <Card>
         <ol className={styles.ranking}>
           {ranking.map((p) => (
             <li key={p.id}>
-              <div>
+              <span className={styles.order}>{state.order.filter((id) => !state.players[id].removed).indexOf(p.id) + 1}</span>
+              <div className={styles.who}>
                 <div className={styles.name}>{p.name}</div>
                 <div className={styles.muted}>{detail(p)}</div>
               </div>

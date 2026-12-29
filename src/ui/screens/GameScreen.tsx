@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { TopBar } from '../components/TopBar';
 import { Track } from '../components/Track';
+import { ZombieBanner } from '../components/ZombieBanner';
 import { ConfirmSheet } from '../sheets/ConfirmSheet';
 import { PlayerPickerSheet } from '../sheets/PlayerPickerSheet';
 import { ScoreSheet } from '../sheets/ScoreSheet';
@@ -51,18 +52,7 @@ export function GameScreen({ api, onLeaderboard, onNewGame }: Props) {
         <Button variant="pill" onClick={onLeaderboard}>{t('leaderboard')}</Button>
       </TopBar>
 
-      {state.zombie && !over && (
-        <p className={styles.zombie}>
-          <strong>{t('zombie')}</strong>{' '}
-          {t('zombieDetail', {
-            name: name(state.zombie.holderId),
-            target: game.settings.target,
-            count: state.zombie.pending.length === 1
-              ? t('onePlayer')
-              : t('manyPlayers', { n: state.zombie.pending.length }),
-          })}
-        </p>
-      )}
+      <ZombieBanner state={state} target={game.settings.target} />
 
       <div className={styles.hero}>
         <button type="button" className={styles.who} onClick={() => setSheet('view')}>

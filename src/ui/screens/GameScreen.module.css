@@ -1,6 +1,4 @@
 .screen { composes: screen from './screen.module.css'; }
-.zombie { margin: 0; padding: 10px 14px; border: 2px solid var(--zombie-edge); border-radius: 16px; background: var(--zombie); color: #fff; }
-.zombie strong { font-family: var(--font-title); font-weight: 400; color: var(--zombie-edge); }
 .hero { text-align: center; }
 .who { min-height: 44px; border: 0; background: transparent; font-size: 20px; }
 .total { font-family: var(--font-title); font-size: clamp(72px, 27vw, 104px); line-height: 1.05; }

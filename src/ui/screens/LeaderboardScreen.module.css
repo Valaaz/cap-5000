@@ -3,6 +3,8 @@
 .ranking, .history { margin: 0; padding: 0; list-style: none; }
 .ranking li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 76px; }
 .ranking li + li { border-top: 2px solid var(--line); }
+.order { flex: none; min-width: 20px; color: var(--muted); }
+.who { flex: 1; min-width: 0; }
 .name { font-size: 20px; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .score { font-family: var(--font-title); font-size: 36px; }

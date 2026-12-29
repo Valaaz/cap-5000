@@ -33,7 +33,7 @@ export function App() {
     if (!api || screen === 'setup')
       return (
         <SetupScreen
-          initialNames={store.current?.players.map((p) => p.name)}
+          initialNames={api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
           onResume={api ? () => setScreen('game') : undefined}
           onStart={(names, settings) => { startGame(names, settings); setScreen('game'); }}
         />

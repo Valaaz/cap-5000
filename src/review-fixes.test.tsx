@@ -97,3 +97,23 @@ it('still records turns when the phone clock moved back', async () => {
   await userEvent.setup().click(button('Tour perdu'));
   expect(JSON.parse(localStorage.getItem('cap5000')!).current.actions).toHaveLength(2);
 });
+
+it('shows the play order and the zombie round on the leaderboard', async () => {
+  seed(game(['Léa', 'Paul'], ['Léa', 800], ['Paul', 5000]));
+  render(<App />);
+  await userEvent.setup().click(button('Classement'));
+  expect(screen.getByText(/Paul est à 5000/)).toBeInTheDocument();
+  const [first, second] = screen.getAllByRole('listitem');
+  expect(first).toHaveTextContent(/^2Paul/);
+  expect(second).toHaveTextContent(/^1Léa/);
+});
+
+it('prefills a new game with the players still there', async () => {
+  seed(game(['Léa', 'Paul'], { add: 'Tom' }, { remove: 'Paul' }));
+  render(<App />);
+  const user = userEvent.setup();
+  await user.click(button('Classement'));
+  await user.click(button('Réglages'));
+  await user.click(button('Terminer et nouvelle partie'));
+  expect(screen.getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['Léa', 'Tom']);
+});

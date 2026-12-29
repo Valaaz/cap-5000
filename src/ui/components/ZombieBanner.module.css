@@ -1,0 +1,2 @@
+.zombie { margin: 0; padding: 10px 14px; border: 2px solid var(--zombie-edge); border-radius: 16px; background: var(--zombie); color: #fff; }
+.zombie strong { font-family: var(--font-title); font-weight: 400; color: var(--zombie-edge); }
