@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { insights } from '../../domain/insights';
+import { t } from '../../i18n';
+import type { GameApi } from '../../state/useGame';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { TopBar } from '../components/TopBar';
+import { Track } from '../components/Track';
+import { ConfirmSheet } from '../sheets/ConfirmSheet';
+import { PlayerPickerSheet } from '../sheets/PlayerPickerSheet';
+import { ScoreSheet } from '../sheets/ScoreSheet';
+import { WinnerSheet } from '../sheets/WinnerSheet';
+import styles from './GameScreen.module.css';
+
+// Past this many players the dots pile up: keep only me, my target and my threat.
+const TRACK_LIMIT = 6;
+
+type Sheet = 'score' | 'view' | 'reset' | { confirmReset: string } | null;
+
+type Props = { api: GameApi; onLeaderboard: () => void; onNewGame: () => void };
+
+export function GameScreen({ api, onLeaderboard, onNewGame }: Props) {
+  const { state, game } = api;
+  const [viewed, setViewed] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [winnerSeen, setWinnerSeen] = useState(false);
+
+  // Any new or undone action hands the screen back to whoever's turn it is.
+  useEffect(() => {
+    setViewed(null);
+    setWinnerSeen(false);
+  }, [game.actions.length]);
+
+  const id = viewed && !state.players[viewed]?.removed ? viewed : state.currentPlayerId;
+  const player = state.players[id];
+  const active = state.order.map((p) => state.players[p]).filter((p) => !p.removed);
+  const { remaining, ahead, behind } = insights(state, game.settings, id);
+  const target = ahead[0];
+  const threat = behind[0];
+  const name = (playerId: string) => state.players[playerId].name;
+  const over = !!state.winnerId;
+  const close = () => setSheet(null);
+
+  const onTrack = active.length <= TRACK_LIMIT
+    ? active
+    : active.filter((p) => p.id === id || p.id === target?.playerId || p.id === threat?.playerId);
+
+  return (
+    <main className={styles.screen}>
+      <TopBar title={t('appName')}>
+        <Button variant="pill" onClick={onLeaderboard}>{t('leaderboard')}</Button>
+      </TopBar>
+
+      {state.zombie && !over && (
+        <p className={styles.zombie}>
+          <strong>{t('zombie')}</strong>{' '}
+          {t('zombieDetail', {
+            name: name(state.zombie.holderId),
+            target: game.settings.target,
+            count: state.zombie.pending.length === 1
+              ? t('onePlayer')
+              : t('manyPlayers', { n: state.zombie.pending.length }),
+          })}
+        </p>
+      )}
+
+      <div className={styles.hero}>
+        <button type="button" className={styles.who} onClick={() => setSheet('view')}>
+          {t(id === state.currentPlayerId ? 'turnOf' : 'viewOf', { name: player.name })}
+        </button>
+        <div className={styles.total}>{player.total}</div>
+        <div>
+          {player.opened
+            ? t('remaining', { value: remaining, target: game.settings.target })
+            : t('notOpened', { value: game.settings.opening })}
+        </div>
+      </div>
+
+      <Track players={onTrack} currentId={id} target={game.settings.target} />
+
+      <Card>
+        <div className={styles.fact}>
+          <div>
+            <div>{target ? t('toReset', { name: name(target.playerId) }) : t('noOneAhead')}</div>
+            <div className={styles.muted}>
+              {target ? t('hasPoints', { name: name(target.playerId), value: state.players[target.playerId].total }) : t('noTarget')}
+            </div>
+          </div>
+          <div className={styles.gap}>{target?.gap ?? '—'}</div>
+        </div>
+        <div className={`${styles.fact} ${styles.threat}`}>
+          <div>
+            <div>{threat ? t('threatens', { name: name(threat.playerId) }) : t('noThreat')}</div>
+            <div className={styles.muted}>{threat ? t('withExactly') : t('nooneBehind')}</div>
+          </div>
+          <div className={styles.gap}>{threat?.gap ?? '—'}</div>
+        </div>
+      </Card>
+
+      <div className={styles.actions}>
+        <Button variant="primary" disabled={over} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+        <div className={styles.row}>
+          <Button variant="warning" disabled={over} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
+          <Button variant="danger" disabled={over} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+          <Button disabled={!game.actions.length} onClick={api.undo}>{t('undo')}</Button>
+        </div>
+      </div>
+
+      {sheet === 'score' && (
+        <ScoreSheet state={state} settings={game.settings} playerId={id} onClose={close}
+          onConfirm={(points) => { api.addTurn(id, points); close(); }} />
+      )}
+      {sheet === 'view' && (
+        <PlayerPickerSheet title={t('whoToShow')} players={active} onClose={close}
+          onPick={(p) => { setViewed(p); close(); }} />
+      )}
+      {sheet === 'reset' && (
+        <PlayerPickerSheet title={t('whoToReset')} players={active.filter((p) => p.total > 0)} onClose={close}
+          onPick={(p) => setSheet({ confirmReset: p })} />
+      )}
+      {typeof sheet === 'object' && sheet && (
+        <ConfirmSheet title={t('confirmReset', { name: name(sheet.confirmReset) })} onClose={close}
+          onConfirm={() => { api.reset(sheet.confirmReset); close(); }} />
+      )}
+      {over && !winnerSeen && (
+        <WinnerSheet name={name(state.winnerId!)} onNewGame={onNewGame} onUndo={api.undo}
+          onClose={() => setWinnerSeen(true)} />
+      )}
+    </main>
+  );
+}

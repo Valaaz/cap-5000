@@ -1,0 +1,17 @@
+.track { position: relative; height: 44px; margin: 0 16px; }
+.line { position: absolute; inset: 19px 0 auto; height: 6px; border-radius: 3px; background: currentColor; opacity: 0.35; }
+.dot {
+  position: absolute;
+  top: 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #14261d;
+  border-radius: 50%;
+  background: #fff;
+  color: #14261d;
+  transform: translateX(-50%);
+}
+.current { z-index: 1; background: var(--primary); }

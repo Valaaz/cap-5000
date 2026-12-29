@@ -1,0 +1,11 @@
+.form { display: flex; flex-direction: column; gap: 12px; }
+.value {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 64px;
+}
+.preview, .error { min-height: 44px; text-align: center; }
+.error { color: var(--bad); }

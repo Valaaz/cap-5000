@@ -1,0 +1,13 @@
+.screen { composes: screen from './screen.module.css'; }
+.zombie { margin: 0; padding: 10px 14px; border: 2px solid var(--zombie-edge); border-radius: 16px; background: var(--zombie); color: #fff; }
+.zombie strong { font-family: var(--font-title); font-weight: 400; color: var(--zombie-edge); }
+.hero { text-align: center; }
+.who { min-height: 44px; border: 0; background: transparent; font-size: 20px; }
+.total { font-family: var(--font-title); font-size: clamp(72px, 27vw, 104px); line-height: 1.05; }
+.fact { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 88px; font-size: 18px; }
+.fact + .fact { border-top: 2px solid var(--line); }
+.muted { font-size: 15px; color: var(--muted); }
+.gap { font-family: var(--font-title); font-size: 36px; }
+.threat > div:first-child > div:first-child, .threat .gap { color: var(--bad); }
+.actions { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
