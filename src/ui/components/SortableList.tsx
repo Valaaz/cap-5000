@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { t } from '../../i18n';
 import styles from './SortableList.module.css';
 
@@ -10,41 +10,77 @@ type Props<T> = {
 };
 
 const GAP = 10;
+const SLIDE_MS = 180;
 
 /** Vertical list reordered by dragging the six-dot handle, or with the arrow keys. */
 export function SortableList<T extends { id: string }>({ items, label, onReorder, renderItem }: Props<T>) {
-  const [dragged, setDragged] = useState<string | null>(null);
-  const drag = useRef<{ id: string; y: number; step: number } | null>(null);
+  // `offset` is how far the pointer is from the slot the row currently occupies.
+  const [dragged, setDragged] = useState<{ id: string; offset: number } | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const tops = useRef(new Map<string, number>());
+  // The pointer listeners outlive a render: they read the latest order from here.
+  const latest = useRef(items);
+  latest.current = items;
+
+  // Rows that changed place slide from where they were.
+  useLayoutEffect(() => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    Array.from(list.current?.children ?? []).forEach((child, index) => {
+      const row = child as HTMLElement;
+      const id = items[index].id;
+      const before = tops.current.get(id);
+      const now = row.offsetTop; // ignores the transforms in progress
+      if (!still && before !== undefined && before !== now && id !== dragged?.id) {
+        row.animate?.([{ transform: `translateY(${before - now}px)` }, { transform: 'none' }], {
+          duration: SLIDE_MS,
+          easing: 'ease-out',
+        });
+      }
+      tops.current.set(id, now);
+    });
+  });
 
   const move = (id: string, direction: number) => {
-    const from = items.findIndex((i) => i.id === id);
+    const all = latest.current;
+    const from = all.findIndex((i) => i.id === id);
     const to = from + direction;
-    if (from < 0 || to < 0 || to >= items.length) return;
-    const next = [...items];
+    if (from < 0 || to < 0 || to >= all.length) return false;
+    const next = [...all];
     [next[from], next[to]] = [next[to], next[from]];
+    latest.current = next;
     onReorder(next);
+    return true;
   };
 
   const down = (id: string) => (e: PointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const row = e.currentTarget.closest('li')!;
-    drag.current = { id, y: e.clientY, step: row.getBoundingClientRect().height + GAP };
-    setDragged(id);
-  };
+    if (e.button !== 0) return;
+    e.preventDefault(); // no text selection while dragging with a mouse
+    const step = e.currentTarget.closest('li')!.getBoundingClientRect().height + GAP;
+    let origin = e.clientY;
 
-  const follow = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const delta = e.clientY - d.y;
-    if (Math.abs(delta) <= d.step / 2) return;
-    const direction = Math.sign(delta);
-    d.y += direction * d.step;
-    move(d.id, direction);
-  };
-
-  const up = () => {
-    drag.current = null;
-    setDragged(null);
+    const follow = (event: globalThis.PointerEvent) => {
+      let offset = event.clientY - origin;
+      while (Math.abs(offset) > step / 2 && move(id, Math.sign(offset))) {
+        origin += Math.sign(offset) * step;
+        offset = event.clientY - origin;
+      }
+      // At either end the row only gives a little, it does not leave the list.
+      const index = latest.current.findIndex((i) => i.id === id);
+      if (index === 0) offset = Math.max(offset, -GAP);
+      if (index === latest.current.length - 1) offset = Math.min(offset, GAP);
+      setDragged({ id, offset });
+    };
+    // Listened on the window: reordering moves the handle in the page, which drops a pointer capture.
+    const end = () => {
+      window.removeEventListener('pointermove', follow);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      setDragged(null);
+    };
+    window.addEventListener('pointermove', follow);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    setDragged({ id, offset: 0 });
   };
 
   const key = (id: string) => (e: KeyboardEvent) => {
@@ -54,17 +90,15 @@ export function SortableList<T extends { id: string }>({ items, label, onReorder
   };
 
   return (
-    <ol className={styles.list}>
+    <ol className={styles.list} ref={list}>
       {items.map((item, index) => (
-        <li key={item.id} className={`${styles.row} ${dragged === item.id ? styles.dragged : ''}`}>
+        <li key={item.id} className={`${styles.row} ${dragged?.id === item.id ? styles.dragged : ''}`}
+          style={dragged?.id === item.id ? { transform: `translateY(${dragged.offset}px) scale(1.03)` } : undefined}>
           <button
             type="button"
             className={styles.handle}
             aria-label={t('move', { name: label(item, index) })}
             onPointerDown={down(item.id)}
-            onPointerMove={follow}
-            onPointerUp={up}
-            onPointerCancel={up}
             onKeyDown={key(item.id)}
           >
             <svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor" aria-hidden="true">

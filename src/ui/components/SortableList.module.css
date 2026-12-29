@@ -9,7 +9,19 @@
   color: var(--ink);
   box-shadow: var(--shadow);
 }
-.dragged { outline: 3px solid var(--primary); }
+.row { transition: transform 180ms ease-out, box-shadow 180ms; }
+/* Lifted off the table: follows the finger with no delay. */
+.dragged {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--primary);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 180ms;
+}
+.dragged .handle { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) {
+  .row { transition: none; }
+}
 .handle {
   width: 44px;
   height: 48px;
