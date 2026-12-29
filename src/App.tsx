@@ -2,7 +2,7 @@ import '@fontsource/bungee';
 import '@fontsource/lilita-one';
 import './ui/theme/tokens.css';
 
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import styles from './App.module.css';
 import { t } from './i18n';
 import { useBackClose } from './state/useBackClose';
@@ -22,11 +22,6 @@ export function App() {
   const api = useGame(store.current, updateGame);
   const [screen, setScreen] = useState<Screen>('game');
   useTheme(store.prefs.theme);
-  // A new screen starts at its top, not where the previous one was scrolled to.
-  useLayoutEffect(() => {
-    document.documentElement.scrollTop = 0;
-    document.documentElement.scrollLeft = 0;
-  }, [screen]);
   // One layer per level: the table sits above the leaderboard.
   useBackClose(!!api && (screen === 'leaderboard' || screen === 'table'), () => setScreen('game'));
   useBackClose(!!api && screen === 'table', () => setScreen('leaderboard'));
