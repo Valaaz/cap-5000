@@ -9,7 +9,11 @@ const AUTHOR = 'host';
 // A second tap this soon after a score is a slip, wherever it lands.
 const TAP_GUARD_MS = 500;
 
-const justRecorded = (game: Game) => Date.now() - (game.actions.at(-1)?.at ?? 0) < TAP_GUARD_MS;
+// An action dated in the future means the phone clock moved back: not a double tap.
+const justRecorded = (game: Game) => {
+  const since = Date.now() - (game.actions.at(-1)?.at ?? 0);
+  return since >= 0 && since < TAP_GUARD_MS;
+};
 
 export type GameApi = NonNullable<ReturnType<typeof useGame>>;
 

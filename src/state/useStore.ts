@@ -5,22 +5,34 @@ import type { Game, Settings } from '../domain/types';
 
 export const newId = () => crypto.randomUUID();
 
+/** Reading `window.localStorage` itself throws when the browser blocks site data. */
+function backend(): Storage {
+  try {
+    return window.localStorage;
+  } catch {
+    const refuse = () => {
+      throw new Error('storage blocked');
+    };
+    return { getItem: refuse, setItem: refuse } as unknown as Storage;
+  }
+}
+
 export function useStore() {
   const [loaded] = useState(() => {
-    const result = loadStore(localStorage);
+    const result = loadStore(backend());
     return { ...result, store: purge(result.store, Date.now()) };
   });
   const [store, setStore] = useState<Store>(loaded.store);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(!!loaded.blocked);
 
   /** Every change goes through here, so what is on screen is what is saved. */
   const update = useCallback((change: (previous: Store) => Store) => {
     setStore((previous) => {
       const next = change(previous);
-      if (next !== previous) setSaveFailed(!saveStore(localStorage, next));
+      if (next !== previous) setSaveFailed(loaded.blocked || !saveStore(backend(), next));
       return next;
     });
-  }, []);
+  }, [loaded]);
 
   const updateGame = useCallback(
     (change: (game: Game) => Game) =>

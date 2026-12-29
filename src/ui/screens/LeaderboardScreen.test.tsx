@@ -30,7 +30,7 @@ describe('LeaderboardScreen and TableScreen', () => {
     await user.click(button('Voir le tableau détaillé'));
     const [lea, paul] = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
     expect(paul.textContent).toBe('900+900');
-    expect(lea.textContent).toBe('0remis à 0');
+    expect(lea.textContent).toBe('0+800remis à 0');
   });
 
   it('comes back with the Android back button', async () => {

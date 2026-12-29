@@ -22,7 +22,10 @@ export function App() {
   const api = useGame(store.current, updateGame);
   const [screen, setScreen] = useState<Screen>('game');
   useTheme(store.prefs.theme);
-  useBackClose(!!api && screen !== 'game', () => setScreen(screen === 'table' ? 'leaderboard' : 'game'));
+  // One layer per level: the table sits above the leaderboard.
+  useBackClose(!!api && (screen === 'leaderboard' || screen === 'table'), () => setScreen('game'));
+  useBackClose(!!api && screen === 'table', () => setScreen('leaderboard'));
+  useBackClose(!!api && screen === 'setup', () => setScreen('game'));
 
   const warning = saveFailed ? t('saveFailed') : corrupted ? t('corrupted') : null;
 

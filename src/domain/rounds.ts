@@ -21,7 +21,7 @@ export function rounds(state: GameState): Round[] {
       continue;
     }
     if (row[action.playerId]?.points != null) newRow();
-    row[action.playerId] = { points: refused ? 0 : action.points, total, reset: false };
+    row[action.playerId] = { points: refused ? 0 : action.points, total, reset: !!row[action.playerId]?.reset };
     resets.forEach(markReset);
   }
   return rows;

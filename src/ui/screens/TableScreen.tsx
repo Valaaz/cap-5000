@@ -10,9 +10,8 @@ function ScoreCell({ cell }: { cell?: Cell }) {
   return (
     <td>
       <div className={styles.total}>{cell.total}</div>
-      {cell.reset
-        ? <div className={styles.reset}>{t('wasReset')}</div>
-        : <div className={styles.points}>{cell.points ? `+${cell.points}` : '0'}</div>}
+      {cell.points !== null && <div className={styles.points}>{cell.points ? `+${cell.points}` : '0'}</div>}
+      {cell.reset && <div className={styles.reset}>{t('wasReset')}</div>}
     </td>
   );
 }

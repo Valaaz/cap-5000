@@ -14,26 +14,41 @@ export const emptyStore = (): Store => ({
   prefs: { theme: 'system', retentionMonths: 6 },
 });
 
+const isObject = (value: unknown) => typeof value === 'object' && value !== null;
+
+const isGame = (game: Game | null) =>
+  game === null ||
+  (isObject(game) && Array.isArray(game.players) && Array.isArray(game.actions) && isObject(game.settings));
+
 const isStore = (value: unknown): value is Store => {
   const store = value as Store | null;
-  return store?.version === 1 && Array.isArray(store.archive) && typeof store.prefs === 'object';
+  return store?.version === 1 && Array.isArray(store.archive) && isObject(store.prefs) && isGame(store.current);
 };
 
-/** `corrupted` means something was there but unreadable; it has been copied aside first. */
-export function loadStore(backend: Storage): { store: Store; corrupted: boolean } {
-  let raw: string | null = null;
+/**
+ * `corrupted`: something unreadable was there, now copied aside.
+ * `blocked`: storage cannot be used safely, so nothing must be written.
+ */
+export function loadStore(backend: Storage): { store: Store; corrupted: boolean; blocked?: true } {
+  const blocked = { store: emptyStore(), corrupted: false, blocked: true as const };
+  let raw: string | null;
   try {
     raw = backend.getItem(KEY);
-    if (raw === null) return { store: emptyStore(), corrupted: false };
+  } catch {
+    return blocked;
+  }
+  if (raw === null) return { store: emptyStore(), corrupted: false };
+  try {
     const value: unknown = JSON.parse(raw);
     if (isStore(value)) return { store: value, corrupted: false };
   } catch {
     // falls through to the backup below
   }
   try {
-    if (raw !== null) backend.setItem(BACKUP_KEY, raw);
+    const key = backend.getItem(BACKUP_KEY) === null ? BACKUP_KEY : `${BACKUP_KEY}.${Date.now()}`;
+    backend.setItem(key, raw);
   } catch {
-    // storage is full or denied: nothing more we can do
+    return blocked; // no copy: the original is the only one left
   }
   return { store: emptyStore(), corrupted: true };
 }
