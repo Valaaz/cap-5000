@@ -40,6 +40,8 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const threat = behind[0];
   const name = (playerId: string) => state.players[playerId].name;
   const over = !!state.winnerId;
+  // The sentence around the name, so that the name alone can be highlighted.
+  const [before, after] = t(id === state.currentPlayerId ? 'turnOf' : 'viewOf', { name: '\n' }).split('\n');
   const close = () => setSheet(null);
 
   const onTrack = active.length <= TRACK_LIMIT
@@ -62,7 +64,9 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
 
       <div className={styles.hero}>
         <button type="button" className={styles.who} onClick={() => setSheet('view')}>
-          {t(id === state.currentPlayerId ? 'turnOf' : 'viewOf', { name: player.name })}
+          {before}
+          <span className={styles.name}>{player.name}</span>
+          {after}
         </button>
         <div className={styles.total}>{player.total}</div>
         <div>

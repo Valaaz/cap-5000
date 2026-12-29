@@ -22,9 +22,9 @@ const archive = () => [
 describe('home menu', () => {
   it('opens on the menu and resumes the running game', async () => {
     const user = open({ current: recent(game(['Léa', 'Paul'], ['Léa', 800]), 'now') });
-    expect(screen.queryByText('Au tour de Paul')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Au tour de Paul' })).not.toBeInTheDocument();
     await user.click(button('Reprendre la partie'));
-    expect(screen.getByText('Au tour de Paul')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Au tour de Paul' })).toBeInTheDocument();
     await user.click(button('Accueil'));
     expect(button('Reprendre la partie')).toBeInTheDocument();
   });
@@ -81,4 +81,10 @@ describe('past games', () => {
     history.back();
     await screen.findByRole('button', { name: 'Nouvelle partie' });
   });
+});
+
+it('highlights the name of the player on the game screen', async () => {
+  const user = open({ current: recent(game(['Léa', 'Paul']), 'now') });
+  await user.click(button('Reprendre la partie'));
+  expect(screen.getByText('Léa', { selector: 'button span' })).toBeInTheDocument();
 });

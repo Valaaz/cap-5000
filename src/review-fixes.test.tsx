@@ -25,7 +25,7 @@ describe('Android back button', () => {
     await screen.findByRole('button', { name: 'Voir le tableau détaillé' });
     await tick();
     history.back();
-    await screen.findByText('Au tour de Léa');
+    await screen.findByRole('button', { name: 'Au tour de Léa' });
   });
 
   it('leaves no dead history entry behind after closing from the interface', async () => {

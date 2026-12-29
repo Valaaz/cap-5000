@@ -19,7 +19,7 @@ describe('App', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tour perdu' }));
     cleanup();
     renderApp();
-    expect(screen.getByText('Au tour de Paul')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Au tour de Paul' })).toBeInTheDocument();
   });
 
   it('explains installation on an iPhone, once', async () => {
@@ -51,6 +51,6 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Réglages' }));
     await user.click(screen.getByRole('button', { name: 'Terminer et nouvelle partie' }));
     await user.click(screen.getByRole('button', { name: 'Reprendre la partie' }));
-    expect(screen.getByText('Au tour de Léa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Au tour de Léa' })).toBeInTheDocument();
   });
 });

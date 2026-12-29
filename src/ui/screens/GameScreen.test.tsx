@@ -23,7 +23,7 @@ const example = () => game(['Léa', 'Paul', 'Marie'], ['Léa', 2350], ['Paul', 2
 describe('GameScreen', () => {
   it('shows the current player, the closest target and the closest threat', () => {
     open(example());
-    expect(screen.getByText('Au tour de Léa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Au tour de Léa' })).toBeInTheDocument();
     expect(screen.getByText('Pour mettre Paul à 0').parentElement!.parentElement).toHaveTextContent('500');
     expect(screen.getByText('Marie peut te mettre à 0').parentElement!.parentElement).toHaveTextContent('450');
   });
@@ -69,7 +69,7 @@ describe('GameScreen', () => {
     const user = open(example());
     await user.click(button('Au tour de Léa'));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Marie' }));
-    expect(screen.getByText('Vue de Marie')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vue de Marie' })).toBeInTheDocument();
     await type(user, '100');
     await user.click(button('Valider'));
     expect(saved().actions.at(-1)).toMatchObject({ playerId: 'Marie', points: 100 });
