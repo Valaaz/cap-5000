@@ -20,3 +20,14 @@
   .actions button { min-height: 48px; }
 }
 .row button { padding: 0 6px; }
+.home {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}

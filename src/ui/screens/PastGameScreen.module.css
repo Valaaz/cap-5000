@@ -1,0 +1,9 @@
+.screen { composes: screen from './screen.module.css'; }
+.date { margin: 0; text-align: center; }
+.ranking { margin: 0; padding: 0; list-style: none; }
+.ranking li { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.ranking li + li { border-top: 2px solid var(--line); }
+.order { flex: none; min-width: 20px; color: var(--muted); }
+.name { flex: 1; min-width: 0; font-size: 20px; overflow-wrap: anywhere; }
+.score { font-family: var(--font-title); font-size: 30px; }
+.table { flex: none; overflow-x: auto; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); }

@@ -18,9 +18,9 @@ const TRACK_LIMIT = 6;
 
 type Sheet = 'score' | 'view' | 'reset' | { confirmReset: string } | null;
 
-type Props = { api: GameApi; onLeaderboard: () => void; onNewGame: () => void };
+type Props = { api: GameApi; onHome: () => void; onLeaderboard: () => void; onNewGame: () => void };
 
-export function GameScreen({ api, onLeaderboard, onNewGame }: Props) {
+export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const { state, game } = api;
   const [viewed, setViewed] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -48,7 +48,13 @@ export function GameScreen({ api, onLeaderboard, onNewGame }: Props) {
 
   return (
     <main className={styles.screen}>
-      <TopBar title={t('appName')}>
+      <TopBar title={t('appName')} leading={
+        <button type="button" className={styles.home} aria-label={t('home')} onClick={onHome}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z" />
+          </svg>
+        </button>
+      }>
         <Button variant="pill" onClick={onLeaderboard}>{t('leaderboard')}</Button>
       </TopBar>
 

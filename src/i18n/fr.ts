@@ -107,6 +107,13 @@ export const fr = {
   applyCorrection: 'Valider la correction',
   goBack: 'Revenir',
 
+  home: 'Accueil',
+  pastGames: 'Parties passées',
+  noPastGames: 'Aucune partie passée pour le moment.',
+  wonBy: '{name} a gagné',
+  unfinished: 'Non terminée',
+  pastGame: 'Partie',
+
   settings: 'Réglages',
   theme: 'Thème',
   themeLight: 'Clair',

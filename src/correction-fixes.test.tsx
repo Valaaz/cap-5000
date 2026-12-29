@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { App } from './App';
+import { renderApp } from './test-app';
 import { emptyStore, saveStore } from './data/storage';
 import { diff, deleteAction, editTurn } from './domain/edit';
 import { replay } from './domain/replay';
@@ -16,7 +16,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const open = async (current: Game) => {
   saveStore(localStorage, { ...emptyStore(), current: { ...current, updatedAt: Date.now() } });
-  render(<App />);
+  renderApp();
   return userEvent.setup();
 };
 const toTable = async (user: User) => {

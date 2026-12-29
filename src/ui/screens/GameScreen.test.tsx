@@ -1,14 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { App } from '../../App';
+import { renderApp } from '../../test-app';
 import { emptyStore, saveStore } from '../../data/storage';
 import { game } from '../../domain/test-helpers';
 import type { Game } from '../../domain/types';
 
 const open = (current: Game) => {
   saveStore(localStorage, { ...emptyStore(), current: { ...current, updatedAt: Date.now() } });
-  render(<App />);
+  renderApp();
   return userEvent.setup();
 };
 const saved = () => JSON.parse(localStorage.getItem('cap5000')!).current as Game;

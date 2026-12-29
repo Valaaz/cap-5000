@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App } from './App';
+import { renderApp } from './test-app';
 import { emptyStore, loadStore, saveStore } from './data/storage';
 import { replay } from './domain/replay';
 import { rounds } from './domain/rounds';
@@ -17,7 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('Android back button', () => {
   it('goes table → leaderboard → game', async () => {
     seed();
-    render(<App />);
+    renderApp();
     const user = userEvent.setup();
     await user.click(button('Classement'));
     await user.click(button('Voir le tableau détaillé'));
@@ -32,12 +32,13 @@ describe('Android back button', () => {
     await tick();
     history.replaceState('base', '');
     seed();
-    render(<App />);
+    renderApp();
     const user = userEvent.setup();
     await user.click(button('Noter les points'));
     await user.click(button('Fermer'));
     await user.click(button('Classement'));
     await user.click(button('Retour'));
+    await user.click(button('Accueil'));
     await waitFor(() => expect(history.state).toBe('base'));
   });
 });
@@ -47,7 +48,7 @@ describe('storage trouble', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');
     });
-    render(<App />);
+    renderApp();
     expect(screen.getByRole('alert')).toHaveTextContent('Impossible d’enregistrer');
   });
 
@@ -66,8 +67,9 @@ describe('storage trouble', () => {
       if (key.startsWith('cap5000.backup')) throw new DOMException('full', 'QuotaExceededError');
       write.call(this, key, value);
     });
-    render(<App />);
+    renderApp();
     const user = userEvent.setup();
+    await user.click(button('Nouvelle partie'));
     await user.type(screen.getByRole('textbox', { name: 'Nom du joueur 1' }), 'Léa');
     await user.type(screen.getByRole('textbox', { name: 'Nom du joueur 2' }), 'Paul');
     await user.click(button('Commencer la partie'));
@@ -93,14 +95,14 @@ it('still records turns when the phone clock moved back', async () => {
   const current = game(['Léa', 'Paul'], ['Léa', 800]);
   current.actions[0].at = Date.now() + 3_600_000;
   seed(current);
-  render(<App />);
+  renderApp();
   await userEvent.setup().click(button('Tour perdu'));
   expect(JSON.parse(localStorage.getItem('cap5000')!).current.actions).toHaveLength(2);
 });
 
 it('shows the play order and the zombie round on the leaderboard', async () => {
   seed(game(['Léa', 'Paul'], ['Léa', 800], ['Paul', 5000]));
-  render(<App />);
+  renderApp();
   await userEvent.setup().click(button('Classement'));
   expect(screen.getByText(/Paul est à 5000/)).toBeInTheDocument();
   const [first, second] = screen.getAllByRole('listitem');
@@ -110,7 +112,7 @@ it('shows the play order and the zombie round on the leaderboard', async () => {
 
 it('prefills a new game with the players still there', async () => {
   seed(game(['Léa', 'Paul'], { add: 'Tom' }, { remove: 'Paul' }));
-  render(<App />);
+  renderApp();
   const user = userEvent.setup();
   await user.click(button('Classement'));
   await user.click(button('Réglages'));

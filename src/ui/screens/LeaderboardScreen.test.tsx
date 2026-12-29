@@ -1,14 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { App } from '../../App';
+import { renderApp } from '../../test-app';
 import { emptyStore, saveStore } from '../../data/storage';
 import { game } from '../../domain/test-helpers';
 
 const open = async () => {
   const current = game(['Léa', 'Paul', 'Marie'], ['Léa', 800], ['Paul', 900], ['Marie', 800]);
   saveStore(localStorage, { ...emptyStore(), current: { ...current, updatedAt: Date.now() } });
-  render(<App />);
+  renderApp();
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Classement' }));
   return user;
