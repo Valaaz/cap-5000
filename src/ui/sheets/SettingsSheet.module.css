@@ -1,0 +1,7 @@
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.themes button { min-height: 48px; font-size: 16px; }
+.players { margin: 0; padding: 0; list-style: none; }
+.players li { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-bottom: 1px solid var(--line); }
+.remove { width: 44px; height: 44px; border: 0; background: transparent; color: var(--bad); font-size: 22px; }
+.add { display: flex; gap: 8px; }
+.field { flex: 1; min-width: 0; padding: 0 12px; border: 2px solid var(--line); border-radius: 14px; background: transparent; }

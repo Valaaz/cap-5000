@@ -8,13 +8,15 @@ import { useBackClose } from './state/useBackClose';
 import { useGame } from './state/useGame';
 import { useStore } from './state/useStore';
 import { GameScreen } from './ui/screens/GameScreen';
+import { LeaderboardScreen } from './ui/screens/LeaderboardScreen';
 import { SetupScreen } from './ui/screens/SetupScreen';
+import { TableScreen } from './ui/screens/TableScreen';
 import { useTheme } from './ui/theme/useTheme';
 
 type Screen = 'game' | 'setup' | 'leaderboard' | 'table';
 
 export function App() {
-  const { store, corrupted, saveFailed, startGame, updateGame } = useStore();
+  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs } = useStore();
   const api = useGame(store.current, updateGame);
   const [screen, setScreen] = useState<Screen>('game');
   useTheme(store.prefs.theme);
@@ -22,17 +24,27 @@ export function App() {
 
   const warning = saveFailed ? t('saveFailed') : corrupted ? t('corrupted') : null;
 
-  return (
-    <>
-      {warning && <p role="alert">{warning}</p>}
-      {!api || screen === 'setup' ? (
+  function renderScreen() {
+    if (!api || screen === 'setup')
+      return (
         <SetupScreen
           initialNames={store.current?.players.map((p) => p.name)}
           onStart={(names, settings) => { startGame(names, settings); setScreen('game'); }}
         />
-      ) : (
-        <GameScreen api={api} onLeaderboard={() => setScreen('leaderboard')} onNewGame={() => setScreen('setup')} />
-      )}
+      );
+    if (screen === 'leaderboard')
+      return (
+        <LeaderboardScreen api={api} theme={store.prefs.theme} onTheme={(theme) => setPrefs({ theme })}
+          onBack={() => setScreen('game')} onTable={() => setScreen('table')} onNewGame={() => setScreen('setup')} />
+      );
+    if (screen === 'table') return <TableScreen state={api.state} onBack={() => setScreen('leaderboard')} />;
+    return <GameScreen api={api} onLeaderboard={() => setScreen('leaderboard')} onNewGame={() => setScreen('setup')} />;
+  }
+
+  return (
+    <>
+      {warning && <p role="alert">{warning}</p>}
+      {renderScreen()}
     </>
   );
 }

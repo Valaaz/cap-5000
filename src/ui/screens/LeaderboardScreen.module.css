@@ -1,0 +1,12 @@
+.screen { composes: screen from './screen.module.css'; }
+.subtitle { font-size: 20px; }
+.ranking, .history { margin: 0; padding: 0; list-style: none; }
+.ranking li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 76px; }
+.ranking li + li { border-top: 2px solid var(--line); }
+.name { font-size: 20px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.score { font-family: var(--font-title); font-size: 36px; }
+.history { display: flex; flex-direction: column; gap: 12px; padding: 12px 0; }
+.history li { display: flex; justify-content: space-between; gap: 10px; }
+.bad { color: var(--bad); }
+.actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
