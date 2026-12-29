@@ -1,0 +1,19 @@
+.form { display: flex; flex-direction: column; gap: 10px; }
+.players { display: flex; flex-wrap: wrap; gap: 8px; }
+.players .player { min-height: 44px; padding: 0 16px; font-size: 16px; }
+.value { width: 100%; border: 0; background: transparent; text-align: center; font-family: var(--font-title); font-size: 52px; }
+.before, .error { min-height: 20px; text-align: center; color: var(--muted); }
+.error { color: var(--bad); }
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.others button { font-size: 15px; }
+.total { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; border-bottom: 2px solid var(--line); }
+.numbers { font-family: var(--font-title); font-size: 22px; white-space: nowrap; }
+.old { color: var(--muted); }
+.warning { margin: 8px 0 0; color: var(--bad); }
+
+@media (max-height: 700px) {
+  .form { gap: 6px; }
+  .value { font-size: 36px; }
+  .before, .error { font-size: 14px; }
+  .form button, .others button { min-height: 44px; }
+}

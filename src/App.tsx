@@ -43,7 +43,7 @@ export function App() {
         <LeaderboardScreen api={api} theme={store.prefs.theme} onTheme={(theme) => setPrefs({ theme })}
           onBack={() => setScreen('game')} onTable={() => setScreen('table')} onNewGame={() => setScreen('setup')} />
       );
-    if (screen === 'table') return <TableScreen state={api.state} onBack={() => setScreen('leaderboard')} />;
+    if (screen === 'table') return <TableScreen api={api} onBack={() => setScreen('leaderboard')} />;
     return <GameScreen api={api} onLeaderboard={() => setScreen('leaderboard')} onNewGame={() => setScreen('setup')} />;
   }
 

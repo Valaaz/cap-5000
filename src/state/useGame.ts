@@ -37,6 +37,7 @@ export function useGame(game: Game | null, updateGame: (change: (game: Game) => 
     reset: (playerId: PlayerId) => append({ type: 'reset', playerId }),
     addPlayer: (name: string) => append({ type: 'addPlayer', playerId: newId(), name: name.trim() }),
     removePlayer: (playerId: PlayerId) => append({ type: 'removePlayer', playerId }),
+    correct: (change: (game: Game) => Game) => updateGame(change),
     undo: () => updateGame((latest) => (justRecorded(latest) ? latest : undoLast(latest))),
   };
 }

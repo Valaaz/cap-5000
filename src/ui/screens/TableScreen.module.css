@@ -27,3 +27,5 @@
 .total { font-family: var(--font-title); font-size: 17px; }
 .points { font-size: 14px; color: var(--muted); }
 .reset { font-size: 14px; color: var(--bad); }
+.hint { margin: 0; text-align: center; font-size: 15px; }
+.cell { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; }

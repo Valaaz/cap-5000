@@ -86,7 +86,7 @@ describe('storage trouble', () => {
 
 it('keeps the reset mark when the victim plays later in the same row', () => {
   const rows = rounds(replay(game(['A', 'B'], ['A', 800], ['B', 1000], ['A', 200], ['B', 800])));
-  expect(rows[1].B).toEqual({ points: 800, total: 800, reset: true });
+  expect(rows[1].B).toMatchObject({ points: 800, total: 800, reset: true });
 });
 
 it('still records turns when the phone clock moved back', async () => {

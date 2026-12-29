@@ -1,28 +1,40 @@
+import { useState } from 'react';
 import { rounds, type Cell } from '../../domain/rounds';
-import type { GameState } from '../../domain/types';
 import { t } from '../../i18n';
+import type { GameApi } from '../../state/useGame';
 import { Button } from '../components/Button';
 import { TopBar } from '../components/TopBar';
+import { CorrectionSheet, type Target } from '../sheets/CorrectionSheet';
 import styles from './TableScreen.module.css';
 
-function ScoreCell({ cell }: { cell?: Cell }) {
+function ScoreCell({ cell, label, onPick }: { cell?: Cell; label: string; onPick: () => void }) {
   if (!cell) return <td />;
-  return (
-    <td>
+  const content = (
+    <>
       <div className={styles.total}>{cell.total}</div>
       {cell.points !== null && <div className={styles.points}>{cell.points ? `+${cell.points}` : '0'}</div>}
       {cell.reset && <div className={styles.reset}>{t('wasReset')}</div>}
+    </>
+  );
+  // A reset received from someone else is corrected on the turn that caused it.
+  if (!cell.turnId && !cell.resetId) return <td>{content}</td>;
+  return (
+    <td>
+      <button type="button" className={styles.cell} aria-label={label} onClick={onPick}>{content}</button>
     </td>
   );
 }
 
-export function TableScreen({ state, onBack }: { state: GameState; onBack: () => void }) {
+export function TableScreen({ api, onBack }: { api: GameApi; onBack: () => void }) {
+  const { state } = api;
+  const [target, setTarget] = useState<Target | null>(null);
   const players = state.order.map((id) => state.players[id]);
   return (
     <main className={styles.screen} data-wide>
       <TopBar title={t('table')}>
         <Button variant="pill" onClick={onBack}>{t('back')}</Button>
       </TopBar>
+      <p className={styles.hint}>{t('correctHint')}</p>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label={t('tableLabel')}>
         <table className={styles.table}>
           <thead>
@@ -35,7 +47,10 @@ export function TableScreen({ state, onBack }: { state: GameState; onBack: () =>
             {rounds(state).map((round, i) => (
               <tr key={i}>
                 <th scope="row">{i + 1}</th>
-                {players.map((p) => <ScoreCell key={p.id} cell={round[p.id]} />)}
+                {players.map((p) => (
+                  <ScoreCell key={p.id} cell={round[p.id]} label={t('correctCell', { turn: i + 1, name: p.name })}
+                    onPick={() => setTarget({ cell: round[p.id], playerId: p.id, turn: i + 1 })} />
+                ))}
               </tr>
             ))}
           </tbody>
@@ -47,6 +62,7 @@ export function TableScreen({ state, onBack }: { state: GameState; onBack: () =>
           </tfoot>
         </table>
       </div>
+      {target && <CorrectionSheet api={api} target={target} onClose={() => setTarget(null)} />}
     </main>
   );
 }

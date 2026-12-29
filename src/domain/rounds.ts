@@ -1,7 +1,14 @@
 import type { GameState, PlayerId } from './types';
 
 /** `points` is null when the cell only records a manual or received reset. */
-export type Cell = { points: number | null; total: number; reset: boolean };
+export type Cell = {
+  points: number | null;
+  total: number;
+  reset: boolean;
+  /** The turn and the manual reset behind this cell, when a correction can reach them. */
+  turnId?: string;
+  resetId?: string;
+};
 export type Round = Record<PlayerId, Cell>;
 
 /** Lays the turns out as a score sheet: a new row as soon as a player plays again. */
@@ -10,7 +17,7 @@ export function rounds(state: GameState): Round[] {
   let row: Round = {};
   const newRow = () => rows.push((row = {}));
   const markReset = (id: PlayerId) => {
-    row[id] = { points: row[id]?.points ?? null, total: 0, reset: true };
+    row[id] = { ...row[id], points: row[id]?.points ?? null, total: 0, reset: true };
   };
 
   for (const { action, total, refused, resets, ignored } of state.log) {
@@ -18,10 +25,17 @@ export function rounds(state: GameState): Round[] {
     if (!rows.length) newRow();
     if (action.type === 'reset') {
       markReset(action.playerId);
+      row[action.playerId].resetId = action.id;
       continue;
     }
     if (row[action.playerId]?.points != null) newRow();
-    row[action.playerId] = { points: refused ? 0 : action.points, total, reset: !!row[action.playerId]?.reset };
+    row[action.playerId] = {
+      ...row[action.playerId],
+      points: refused ? 0 : action.points,
+      total,
+      reset: !!row[action.playerId]?.reset,
+      turnId: action.id,
+    };
     resets.forEach(markReset);
   }
   return rows;
