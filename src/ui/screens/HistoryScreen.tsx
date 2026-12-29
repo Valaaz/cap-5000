@@ -6,9 +6,17 @@ import { TopBar } from '../components/TopBar';
 import { playedOn } from './playedOn';
 import styles from './HistoryScreen.module.css';
 
-type Props = { games: Game[]; onOpen: (id: string) => void; onBack: () => void };
+const DURATIONS = [1, 3, 6, 12];
 
-export function HistoryScreen({ games, onOpen, onBack }: Props) {
+type Props = {
+  games: Game[];
+  months: number;
+  onMonths: (months: number) => void;
+  onOpen: (id: string) => void;
+  onBack: () => void;
+};
+
+export function HistoryScreen({ games, months, onMonths, onOpen, onBack }: Props) {
   return (
     <main className={styles.screen}>
       <TopBar title={t('pastGames')}>
@@ -31,6 +39,16 @@ export function HistoryScreen({ games, onOpen, onBack }: Props) {
           );
         })}
       </ul>
+      <div className={styles.keep} role="group" aria-label={t('keepFor')}>
+        <div>{t('keepFor')}</div>
+        <div className={styles.durations}>
+          {DURATIONS.map((n) => (
+            <Button key={n} variant={n === months ? 'primary' : 'neutral'} aria-pressed={n === months}
+              onClick={() => onMonths(n)}>{n === 12 ? t('oneYear') : t('months', { n })}</Button>
+          ))}
+        </div>
+        <div className={styles.hint}>{t('keepHint')}</div>
+      </div>
     </main>
   );
 }

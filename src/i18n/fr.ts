@@ -113,6 +113,10 @@ export const fr = {
   wonBy: '{name} a gagné',
   unfinished: 'Non terminée',
   pastGame: 'Partie',
+  keepFor: 'Conserver les parties',
+  oneYear: '1 an',
+  months: '{n} mois',
+  keepHint: 'Les parties plus anciennes sont effacées à la prochaine ouverture.',
 
   settings: 'Réglages',
   theme: 'Thème',

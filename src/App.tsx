@@ -46,7 +46,8 @@ export function App() {
       );
     if (screen === 'history')
       return (
-        <HistoryScreen games={pastGames(store)} onBack={() => setScreen('home')}
+        <HistoryScreen games={pastGames(store)} months={store.prefs.retentionMonths}
+          onMonths={(retentionMonths) => setPrefs({ retentionMonths })} onBack={() => setScreen('home')}
           onOpen={(id) => { setPastId(id); setScreen('past'); }} />
       );
     const past = screen === 'past' && pastGames(store).find((g) => g.id === pastId);

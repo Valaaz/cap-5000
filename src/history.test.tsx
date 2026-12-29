@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -87,4 +87,21 @@ it('highlights the name of the player on the game screen', async () => {
   const user = open({ current: recent(game(['Léa', 'Paul']), 'now') });
   await user.click(button('Reprendre la partie'));
   expect(screen.getByText('Léa', { selector: 'button span' })).toBeInTheDocument();
+});
+
+it('keeps past games 6 months by default, and lets that be changed', async () => {
+  const fourMonths = 120 * 24 * 3_600_000;
+  const old = { ...recent(game(['Léa', 'Paul'], ['Léa', 800]), 'old'), updatedAt: Date.now() - fourMonths };
+  const user = open({ archive: [old] });
+  await user.click(button('Parties passées'));
+  expect(button('6 mois')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(button('3 mois'));
+  const saved = () => JSON.parse(localStorage.getItem('cap5000')!) as Store;
+  expect(saved().prefs.retentionMonths).toBe(3);
+  // nothing is erased until the next launch, so a slip can be undone
+  expect(screen.getByRole('button', { name: /Léa, Paul/ })).toBeInTheDocument();
+  cleanup();
+  render(<App />);
+  await userEvent.setup().click(button('Parties passées'));
+  expect(screen.queryByRole('button', { name: /Léa, Paul/ })).not.toBeInTheDocument();
 });
