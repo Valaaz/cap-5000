@@ -25,13 +25,44 @@ export function replay(game: Game): GameState {
 function apply(state: GameState, game: Game, action: Action): Entry {
   const entry: Entry = { action, total: 0, resets: [], ignored: false };
   const player = state.players[action.playerId];
-  if (!player) return { ...entry, ignored: true };
+  if (state.winnerId) return { ...entry, total: player?.total ?? 0, ignored: true };
+
+  if (action.type === 'addPlayer') {
+    if (player) return { ...entry, ignored: true };
+    state.players[action.playerId] = newPlayer(action.playerId, action.name);
+    state.order.push(action.playerId);
+    state.zombie?.pending.push(action.playerId);
+    return entry;
+  }
+  if (!player || player.removed) return { ...entry, ignored: true };
 
   if (action.type === 'turn') playTurn(state, game, action, entry);
   if (action.type === 'reset') player.total = 0;
+  if (action.type === 'removePlayer') {
+    player.removed = true;
+    if (state.zombie) state.zombie.pending = without(state.zombie.pending, player.id);
+    if (state.currentPlayerId === player.id) state.currentPlayerId = nextAfter(state, player.id);
+  }
 
+  settleZombie(state, game);
   entry.total = player.total;
   return entry;
+}
+
+const without = (ids: string[], id: string) => ids.filter((other) => other !== id);
+
+/** Cancels the round if its holder lost their place, ends the game if everyone else played. */
+function settleZombie(state: GameState, game: Game) {
+  const { zombie } = state;
+  if (!zombie) return;
+  const holder = state.players[zombie.holderId];
+  if (holder.removed || holder.total !== game.settings.target) state.zombie = null;
+  else if (zombie.pending.length === 0) state.winnerId = holder.id;
+  else {
+    let next = state.currentPlayerId;
+    while (!zombie.pending.includes(next)) next = nextAfter(state, next);
+    state.currentPlayerId = next;
+  }
 }
 
 function playTurn(state: GameState, game: Game, action: TurnAction, entry: Entry) {
@@ -50,6 +81,11 @@ function playTurn(state: GameState, game: Game, action: TurnAction, entry: Entry
         entry.resets.push(other.id);
       }
     }
+  }
+  if (state.zombie) state.zombie.pending = without(state.zombie.pending, player.id);
+  if (!entry.refused && points > 0 && player.total === target) {
+    const others = state.order.filter((id) => id !== player.id && !state.players[id].removed);
+    state.zombie = { holderId: player.id, pending: others };
   }
   state.currentPlayerId = nextAfter(state, player.id);
 }
