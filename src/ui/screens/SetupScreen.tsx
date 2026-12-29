@@ -24,9 +24,10 @@ function valueError(value: number) {
 type Props = {
   initialNames?: string[];
   onStart: (names: string[], settings: Settings) => void;
+  onResume?: () => void;
 };
 
-export function SetupScreen({ initialNames = [], onStart }: Props) {
+export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
   const [players, setPlayers] = useState(() => (initialNames.length ? initialNames : ['', '']).map((n) => row(n)));
   const [settings, setSettings] = useState<Settings>({ target: 5000, opening: 750 });
   const [picking, setPicking] = useState<keyof Settings | null>(null);
@@ -81,6 +82,7 @@ export function SetupScreen({ initialNames = [], onStart }: Props) {
       <div className={styles.footer}>
         {error && <div role="status" className={styles.error}>{t(NAME_ERRORS[error])}</div>}
         <Button variant="primary" disabled={!!error} onClick={() => onStart(names, settings)}>{t('start')}</Button>
+        {onResume && <Button onClick={onResume}>{t('resume')}</Button>}
       </div>
 
       {picking && (

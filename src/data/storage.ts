@@ -1,7 +1,7 @@
 import type { Game } from '../domain/types';
 
 export type ThemePref = 'light' | 'dark' | 'system';
-export type Prefs = { theme: ThemePref; retentionMonths: number };
+export type Prefs = { theme: ThemePref; retentionMonths: number; installHelpSeen?: boolean };
 export type Store = { version: 1; current: Game | null; archive: Game[]; prefs: Prefs };
 
 const KEY = 'cap5000';

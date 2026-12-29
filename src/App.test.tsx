@@ -1,0 +1,56 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { emptyStore, saveStore } from './data/storage';
+import { game } from './domain/test-helpers';
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
+const seed = () =>
+  saveStore(localStorage, { ...emptyStore(), current: { ...game(['Léa', 'Paul']), updatedAt: Date.now() } });
+const help = () => screen.queryByRole('dialog', { name: 'Installer sur iPhone' });
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('App', () => {
+  it('keeps the game across a reload', async () => {
+    seed();
+    render(<App />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tour perdu' }));
+    cleanup();
+    render(<App />);
+    expect(screen.getByText('Au tour de Paul')).toBeInTheDocument();
+  });
+
+  it('explains installation on an iPhone, once', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    render(<App />);
+    expect(help()).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Compris' }));
+    cleanup();
+    render(<App />);
+    expect(help()).not.toBeInTheDocument();
+  });
+
+  it('does not show the installation help elsewhere', () => {
+    render(<App />);
+    expect(help()).not.toBeInTheDocument();
+  });
+
+  it('warns when the saved data was unreadable', () => {
+    localStorage.setItem('cap5000', '{oops');
+    render(<App />);
+    expect(screen.getByRole('alert')).toHaveTextContent('illisible');
+  });
+
+  it('lets the player go back to the running game from the setup screen', async () => {
+    seed();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Classement' }));
+    await user.click(screen.getByRole('button', { name: 'Réglages' }));
+    await user.click(screen.getByRole('button', { name: 'Terminer et nouvelle partie' }));
+    await user.click(screen.getByRole('button', { name: 'Reprendre la partie' }));
+    expect(screen.getByText('Au tour de Léa')).toBeInTheDocument();
+  });
+});

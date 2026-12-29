@@ -3,6 +3,7 @@ import '@fontsource/lilita-one';
 import './ui/theme/tokens.css';
 
 import { useState } from 'react';
+import styles from './App.module.css';
 import { t } from './i18n';
 import { useBackClose } from './state/useBackClose';
 import { useGame } from './state/useGame';
@@ -11,6 +12,7 @@ import { GameScreen } from './ui/screens/GameScreen';
 import { LeaderboardScreen } from './ui/screens/LeaderboardScreen';
 import { SetupScreen } from './ui/screens/SetupScreen';
 import { TableScreen } from './ui/screens/TableScreen';
+import { InstallHelpSheet, needsInstallHelp } from './ui/sheets/InstallHelpSheet';
 import { useTheme } from './ui/theme/useTheme';
 
 type Screen = 'game' | 'setup' | 'leaderboard' | 'table';
@@ -29,6 +31,7 @@ export function App() {
       return (
         <SetupScreen
           initialNames={store.current?.players.map((p) => p.name)}
+          onResume={api ? () => setScreen('game') : undefined}
           onStart={(names, settings) => { startGame(names, settings); setScreen('game'); }}
         />
       );
@@ -43,8 +46,11 @@ export function App() {
 
   return (
     <>
-      {warning && <p role="alert">{warning}</p>}
+      {warning && <p role="alert" className={styles.warning}>{warning}</p>}
       {renderScreen()}
+      {!store.prefs.installHelpSeen && needsInstallHelp() && (
+        <InstallHelpSheet onClose={() => setPrefs({ installHelpSeen: true })} />
+      )}
     </>
   );
 }
