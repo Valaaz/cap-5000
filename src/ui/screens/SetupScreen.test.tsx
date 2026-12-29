@@ -53,4 +53,21 @@ describe('SetupScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Retirer Léa' }));
     expect(names()).toEqual(['Paul', '']);
   });
+
+  it('shows an edit icon on both settings', () => {
+    setup(['Léa', 'Paul']);
+    for (const name of [/Score à atteindre/, /Minimum pour ouvrir/])
+      expect(screen.getByRole('button', { name }).querySelector('svg')).not.toBeNull();
+  });
+
+  it('steps the target by 100', async () => {
+    const { user } = setup(['Léa', 'Paul']);
+    await user.click(screen.getByRole('button', { name: /Score à atteindre/ }));
+    const field = screen.getByRole('textbox', { name: 'Score à atteindre' });
+    await user.click(screen.getByRole('button', { name: 'Augmenter' }));
+    expect(field).toHaveValue('5100');
+    await user.click(screen.getByRole('button', { name: 'Diminuer' }));
+    await user.click(screen.getByRole('button', { name: 'Diminuer' }));
+    expect(field).toHaveValue('4900');
+  });
 });

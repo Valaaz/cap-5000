@@ -26,3 +26,4 @@
 .add { min-height: 56px; border: 2px dashed currentColor; border-radius: 18px; background: transparent; }
 .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .error { text-align: center; }
+.pencil { width: 15px; height: 15px; vertical-align: -2px; color: var(--muted); }
