@@ -46,13 +46,13 @@ export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
       <div className={styles.settings}>
         {(['target', 'opening'] as const).map((key) => (
           <button key={key} type="button" className={styles.setting} onClick={() => setPicking(key)}>
-            <span>
-              {t(key === 'target' ? 'targetLabel' : 'openingLabel')}{' '}
+            {t(key === 'target' ? 'targetLabel' : 'openingLabel')}
+            <span className={`${styles.value} ${settings[key] >= 10000 ? styles.long : ''}`}>
+              {settings[key]}
               <svg className={styles.pencil} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z" />
               </svg>
             </span>
-            <span className={styles.value}>{settings[key]}</span>
           </button>
         ))}
       </div>

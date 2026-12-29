@@ -57,7 +57,7 @@ describe('SetupScreen', () => {
   it('shows an edit icon on both settings', () => {
     setup(['Léa', 'Paul']);
     for (const name of [/Score à atteindre/, /Minimum pour ouvrir/])
-      expect(screen.getByRole('button', { name }).querySelector('svg')).not.toBeNull();
+      expect(screen.getByRole('button', { name }).querySelector('svg')!.parentElement).toHaveTextContent(/^\d+$/);
   });
 
   it('steps the target by 100', async () => {
