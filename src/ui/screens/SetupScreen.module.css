@@ -1,0 +1,28 @@
+.screen { composes: screen from './screen.module.css'; }
+.title { font-size: 28px; }
+.subtitle { font-size: 22px; }
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.setting {
+  padding: 12px 14px;
+  text-align: left;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.value { display: block; font-family: var(--font-title); font-size: 32px; }
+.name { flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; font-size: 19px; }
+.remove {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--bad);
+  font-size: 20px;
+}
+.add { min-height: 56px; border: 2px dashed currentColor; border-radius: 18px; background: transparent; }
+.footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.error { text-align: center; }

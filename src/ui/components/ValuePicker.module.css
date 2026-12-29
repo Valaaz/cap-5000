@@ -1,0 +1,18 @@
+.stepper { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.round { width: 64px; height: 64px; font-family: var(--font-title); font-size: 30px; }
+.field {
+  width: 190px;
+  min-width: 0;
+  padding: 4px 0;
+  text-align: center;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  font-family: var(--font-title);
+  font-size: 44px;
+}
+.invalid { border-color: var(--bad); }
+.hint, .error { min-height: 40px; text-align: center; color: var(--muted); }
+.error { color: var(--bad); }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.presets .preset { min-height: 58px; font-family: var(--font-title); font-size: 20px; }
