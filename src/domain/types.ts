@@ -19,6 +19,8 @@ export type Game = {
   settings: Settings;
   players: { id: PlayerId; name: string }[];
   actions: Action[];
+  /** The actions as they were before each correction not yet followed by a new action. */
+  corrections?: Action[][];
 };
 
 export type PlayerState = {
@@ -37,6 +39,8 @@ export type Entry = {
   total: number;
   refused?: Refusal;
   resets: PlayerId[];
+  /** What a manual reset erased. */
+  wiped?: number;
   ignored: boolean;
 };
 

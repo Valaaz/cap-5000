@@ -34,7 +34,7 @@ describe('diff', () => {
 
   it('reports a zombie round that starts', () => {
     const before = game(['A', 'B'], ['A', 800]);
-    expect(changes(before, editTurn(before, 'a0', { points: 5000 })).zombie).toBe('A');
+    expect(changes(before, editTurn(before, 'a0', { points: 5000 })).zombie).toEqual({ holderId: 'A', pending: ['B'] });
   });
 
   it('does not insert the same turn twice', () => {

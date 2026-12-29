@@ -37,7 +37,10 @@ function apply(state: GameState, game: Game, action: Action): Entry {
   if (!player || player.removed) return { ...entry, ignored: true };
 
   if (action.type === 'turn') playTurn(state, game, action, entry);
-  if (action.type === 'reset') player.total = 0;
+  if (action.type === 'reset') {
+    entry.wiped = player.total;
+    player.total = 0;
+  }
   if (action.type === 'removePlayer') {
     player.removed = true;
     if (state.zombie) state.zombie.pending = without(state.zombie.pending, player.id);

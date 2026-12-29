@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { undoLast } from '../domain/edit';
+import { applyCorrection, undoLast } from '../domain/edit';
 import { replay } from '../domain/replay';
 import type { Action, Game, PlayerId } from '../domain/types';
 import { newId } from './useStore';
@@ -27,7 +27,11 @@ export function useGame(game: Game | null, updateGame: (change: (game: Game) => 
     updateGame((latest) =>
       justRecorded(latest)
         ? latest
-        : { ...latest, actions: [...latest.actions, { ...action, id: newId(), at: Date.now(), author: AUTHOR } as Action] },
+        : {
+            ...latest,
+            actions: [...latest.actions, { ...action, id: newId(), at: Date.now(), author: AUTHOR } as Action],
+            corrections: undefined,
+          },
     );
 
   return {
@@ -37,7 +41,7 @@ export function useGame(game: Game | null, updateGame: (change: (game: Game) => 
     reset: (playerId: PlayerId) => append({ type: 'reset', playerId }),
     addPlayer: (name: string) => append({ type: 'addPlayer', playerId: newId(), name: name.trim() }),
     removePlayer: (playerId: PlayerId) => append({ type: 'removePlayer', playerId }),
-    correct: (change: (game: Game) => Game) => updateGame(change),
+    correct: (change: (game: Game) => Game) => updateGame((latest) => applyCorrection(latest, change)),
     undo: () => updateGame((latest) => (justRecorded(latest) ? latest : undoLast(latest))),
   };
 }

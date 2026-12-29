@@ -92,7 +92,7 @@ export function GameScreen({ api, onLeaderboard, onNewGame }: Props) {
         <div className={styles.row}>
           <Button variant="warning" disabled={over} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
           <Button variant="danger" disabled={over} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
-          <Button disabled={!game.actions.length} onClick={api.undo}>{t('undo')}</Button>
+          <Button disabled={!game.actions.length && !game.corrections?.length} onClick={api.undo}>{t('undo')}</Button>
         </div>
       </div>
 

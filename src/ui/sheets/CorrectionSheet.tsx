@@ -27,7 +27,11 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
   const [draft, setDraft] = useState(''); // empty keeps the old score
   const [pending, setPending] = useState<Change | null>(null);
 
-  const names = (id: PlayerId) => state.players[id].name;
+  // Someone can be missing from a state: a player added after a win is not in the game.
+  const names = (id: PlayerId) =>
+    game.players.find((p) => p.id === id)?.name ??
+    game.actions.flatMap((a) => (a.type === 'addPlayer' && a.playerId === id ? [a.name] : []))[0] ??
+    '';
 
   if (pending) {
     return (
@@ -44,7 +48,10 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
   const invalid = !!pointsError(points);
   const unchanged = !inserting && playerId === original?.playerId && points === original?.points;
   const ready = !(inserting && !draft) && !invalid && !unchanged;
-  const players = state.order.map((id) => state.players[id]).filter((p) => !p.removed || p.id === target.playerId);
+  // Only who was in the game at that moment can have played the turn.
+  const index = game.actions.findIndex((a) => a.id === turnId);
+  const then = replay({ ...game, actions: game.actions.slice(0, Math.max(0, index)) });
+  const players = then.order.map((id) => then.players[id]).filter((p) => !p.removed);
   const change = (value: string) => setDraft(value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 5));
 
   const submit = () => {
@@ -86,16 +93,26 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
 }
 
 function ChangeList({ changes, name, target }: { changes: Changes; name: (id: PlayerId) => string; target: number }) {
-  const { totals, zombie, winner, ignored } = changes;
+  const { totals, zombie, winner, turn, ignored } = changes;
   const lines = (key: MessageKey, moments: Moment[]) =>
     moments.map((m) => t(key, { name: name(m.playerId), turn: m.turn }));
   const warnings = [
     ...lines('newLostTurn', changes.newLost),
     ...lines('lostReset', changes.lostResets),
     ...lines('newReset', changes.newResets),
+    ...lines('keptReset', changes.keptResets),
+    ...changes.gone.map((id) => t('playerGone', { name: name(id) })),
+    ...changes.opening.map((o) => t(o.opened ? 'nowOpened' : 'nowClosed', { name: name(o.playerId) })),
   ];
-  if (zombie !== undefined) warnings.push(zombie ? t('zombieStarts', { name: name(zombie), target }) : t('zombieEnds'));
+  if (zombie !== undefined) {
+    warnings.push(
+      zombie
+        ? t('zombieNow', { name: name(zombie.holderId), target, names: zombie.pending.map(name).join(', ') })
+        : t('zombieEnds'),
+    );
+  }
   if (winner !== undefined) warnings.push(winner ? t('winnerNew', { name: name(winner) }) : t('winnerGone'));
+  if (turn) warnings.push(t('nowTurnOf', { name: name(turn) }));
   if (ignored) warnings.push(t('ignoredTurns', { n: ignored }));
 
   return (
