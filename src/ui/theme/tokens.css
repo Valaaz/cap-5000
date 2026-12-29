@@ -87,3 +87,10 @@ button:disabled {
     max-width: 960px;
   }
 }
+
+/* A panel is open: the page behind it must not move. */
+:root:has([role='dialog']),
+:root:has([role='dialog']) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}

@@ -9,6 +9,7 @@
   background: var(--veil);
 }
 .sheet {
+  overscroll-behavior: contain;
   width: 100%;
   max-width: 480px;
   max-height: 100dvh;
