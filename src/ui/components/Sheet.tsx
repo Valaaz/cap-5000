@@ -9,7 +9,7 @@ type Props = { title: string; onClose: () => void; children: ReactNode };
 export function Sheet({ title, onClose, children }: Props) {
   useBackClose(true, onClose);
   return (
-    <div className={styles.veil}>
+    <div className={styles.veil} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
         <div className={styles.head}>
           <div className={styles.title}>{title}</div>
