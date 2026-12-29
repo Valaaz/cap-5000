@@ -1,0 +1,14 @@
+.button {
+  min-height: 58px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.primary { min-height: 68px; font-size: 23px; background: var(--primary); color: #14261d; }
+.warning { background: var(--warning); color: #14261d; }
+.danger { background: var(--danger); color: #fff; }
+.neutral { background: var(--card); color: var(--ink); }
+.pill { min-height: 44px; border-radius: 999px; background: var(--on-bg); color: var(--bg); }
+.outline { min-height: 44px; border: 2px solid currentColor; border-radius: 999px; background: transparent; }
+.zombie { background: var(--zombie); color: #fff; }

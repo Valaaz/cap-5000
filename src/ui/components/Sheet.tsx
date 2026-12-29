@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react';
+import { t } from '../../i18n';
+import { useBackClose } from '../../state/useBackClose';
+import { Button } from './Button';
+import styles from './Sheet.module.css';
+
+type Props = { title: string; onClose: () => void; children: ReactNode };
+
+export function Sheet({ title, onClose, children }: Props) {
+  useBackClose(true, onClose);
+  return (
+    <div className={styles.veil}>
+      <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
+        <div className={styles.head}>
+          <div className={styles.title}>{title}</div>
+          <Button variant="outline" onClick={onClose}>{t('close')}</Button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

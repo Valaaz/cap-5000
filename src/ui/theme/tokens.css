@@ -1,0 +1,89 @@
+:root {
+  --bg: #1f6b47;
+  --on-bg: #ffffff;
+  --card: #fbfaf4;
+  --ink: #14261d;
+  --muted: #4e6156;
+  --line: #dee3d8;
+  --bad: #a8301f;
+  --sheet: var(--card);
+  --edge: transparent;
+  --veil: rgba(5, 20, 13, 0.6);
+  --key: transparent;
+  --primary: #f2c14e;
+  --warning: #f28c28;
+  --danger: #b3261e;
+  --zombie: #3b1650;
+  --zombie-edge: #c9f25c;
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-key: 0 2px 6px rgba(0, 0, 0, 0.18);
+  --font-title: 'Bungee', sans-serif;
+  --font-body: 'Lilita One', sans-serif;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0f2e20;
+  --on-bg: #f2f5ef;
+  --card: #183f2d;
+  --ink: #f2f5ef;
+  --muted: #b5c9bc;
+  --line: #2c5a44;
+  --bad: #ff9c8c;
+  --sheet: #0a2217;
+  --edge: #4c8f6d;
+  --veil: rgba(0, 0, 0, 0.72);
+  --key: var(--card);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--on-bg);
+  font-family: var(--font-body);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 400;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+#root {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+@media (orientation: landscape) {
+  #root:has([data-wide]) {
+    max-width: 960px;
+  }
+}
