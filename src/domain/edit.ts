@@ -68,7 +68,7 @@ function events(state: GameState) {
   }
   /** Row of the table holding this action, 0 if it is not shown. */
   const turnOf = ({ actionId }: Event) =>
-    rows.findIndex((row) => Object.values(row).some((c) => c.turnId === actionId || c.resetId === actionId)) + 1;
+    rows.findIndex((row) => Object.values(row).some((c) => c.turnId === actionId || c.resetIds?.includes(actionId))) + 1;
   return { resets, lost, manual, turnOf };
 }
 

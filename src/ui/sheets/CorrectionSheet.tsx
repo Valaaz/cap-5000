@@ -20,7 +20,7 @@ type Props = { api: GameApi; target: Target; onClose: () => void };
 
 export function CorrectionSheet({ api, target, onClose }: Props) {
   const { game, state } = api;
-  const { turnId, resetId } = target.cell;
+  const { turnId, resetIds = [] } = target.cell;
   const original = game.actions.find((a): a is TurnAction => a.id === turnId && a.type === 'turn');
   const [inserting, setInserting] = useState(false);
   const [playerId, setPlayerId] = useState(target.playerId);
@@ -43,6 +43,7 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
     );
   }
 
+  const victims = state.log.find((e) => e.action.id === turnId)?.resets ?? [];
   const vars = { turn: target.turn, name: names(target.playerId) };
   const points = draft || inserting ? Number(draft) : (original?.points ?? 0);
   const invalid = !!pointsError(points);
@@ -64,6 +65,9 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
 
   return (
     <Sheet title={t(inserting ? 'forgottenTitle' : 'correctTitle', vars)} onClose={onClose}>
+      {victims.length > 0 && !inserting && (
+        <div className={styles.before}>{t('resetBy', { names: victims.map(names).join(', ') })}</div>
+      )}
       {original && (
         <form className={styles.form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className={styles.players}>
@@ -87,7 +91,11 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
           <Button variant="danger" onClick={() => remove(original.id)}>{t('deleteTurn')}</Button>
         </div>
       )}
-      {resetId && !inserting && <Button onClick={() => remove(resetId)}>{t('deleteReset')}</Button>}
+      {!inserting && resetIds.map((id, i) => (
+        <Button key={id} onClick={() => remove(id)}>
+          {resetIds.length > 1 ? t('deleteResetNumbered', { n: i + 1 }) : t('deleteReset')}
+        </Button>
+      ))}
     </Sheet>
   );
 }

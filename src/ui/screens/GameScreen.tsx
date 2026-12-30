@@ -32,7 +32,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
     setWinnerSeen(false);
   }, [game.actions.length]);
 
-  const id = viewed && !state.players[viewed]?.removed ? viewed : state.currentPlayerId;
+  const id = viewed && !state.players[viewed]?.removed ? viewed : (state.winnerId ?? state.currentPlayerId);
   const player = state.players[id];
   const active = state.order.map((p) => state.players[p]).filter((p) => !p.removed);
   const { remaining, ahead, behind } = insights(state, game.settings, id);
@@ -41,7 +41,10 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const name = (playerId: string) => state.players[playerId].name;
   const over = !!state.winnerId;
   // The sentence around the name, so that the name alone can be highlighted.
-  const [before, after] = t(id === state.currentPlayerId ? 'turnOf' : 'viewOf', { name: '\n' }).split('\n');
+  const sentence = state.winnerId
+    ? id === state.winnerId ? 'winner' : 'viewOf'
+    : id === state.currentPlayerId ? 'turnOf' : 'viewOf';
+  const [before, after] = t(sentence, { name: '\n' }).split('\n');
   const close = () => setSheet(null);
 
   const onTrack = active.length <= TRACK_LIMIT
@@ -101,7 +104,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         <Button variant="primary" disabled={over} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
         <div className={styles.row}>
           <Button variant="warning" disabled={over} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
-          <Button variant="danger" disabled={over} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+          <Button variant="danger" disabled={over || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
           <Button disabled={!game.actions.length && !game.corrections?.length} onClick={api.undo}>{t('undo')}</Button>
         </div>
       </div>

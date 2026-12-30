@@ -27,10 +27,10 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
   const [removing, setRemoving] = useState<string | null>(null);
   const { state } = api;
   const active = state.order.map((id) => state.players[id]).filter((p) => !p.removed);
-  const canAdd =
-    !!name.trim() &&
-    active.length < MAX_PLAYERS &&
-    !active.some((p) => normalizeName(p.name) === normalizeName(name));
+  const full = active.length >= MAX_PLAYERS;
+  const taken = active.some((p) => normalizeName(p.name) === normalizeName(name));
+  const canAdd = !!name.trim() && !full && !taken;
+  const refusal = full ? t('errorTooMany') : taken ? t('errorDuplicate') : null;
 
   if (removing)
     return (
@@ -49,29 +49,35 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
         ))}
       </div>
 
-      <div>{t('players')}</div>
-      <ul className={styles.players}>
-        {active.map((p) => (
-          <li key={p.id}>
-            <span>{p.name}</span>
-            <button type="button" className={styles.remove} aria-label={t('remove', { name: p.name })}
-              disabled={active.length <= MIN_PLAYERS} onClick={() => setRemoving(p.id)}>×</button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className={styles.add}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!canAdd) return;
-          api.addPlayer(name);
-          setName('');
-        }}
-      >
-        <input className={styles.field} aria-label={t('playerName')} placeholder={t('playerName')} maxLength={16}
-          value={name} onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" disabled={!canAdd}>{t('addPlayer')}</Button>
-      </form>
+      {/* A finished game records nothing more: changing its players would do nothing. */}
+      {!state.winnerId && (
+        <>
+          <div>{t('players')}</div>
+          <ul className={styles.players}>
+            {active.map((p) => (
+              <li key={p.id}>
+                <span>{p.name}</span>
+                <button type="button" className={styles.remove} aria-label={t('remove', { name: p.name })}
+                  disabled={active.length <= MIN_PLAYERS} onClick={() => setRemoving(p.id)}>×</button>
+              </li>
+            ))}
+          </ul>
+          <form
+            className={styles.add}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!canAdd) return;
+              api.addPlayer(name);
+              setName('');
+            }}
+          >
+            <input className={styles.field} aria-label={t('playerName')} placeholder={t('playerName')} maxLength={16}
+              value={name} onChange={(e) => setName(e.target.value)} />
+            <Button type="submit" disabled={!canAdd}>{t('addPlayer')}</Button>
+          </form>
+          {refusal && <div role="status" className={styles.refusal}>{refusal}</div>}
+        </>
+      )}
 
       <Button variant="danger" onClick={onNewGame}>{t('abandon')}</Button>
     </Sheet>

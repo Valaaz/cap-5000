@@ -62,6 +62,9 @@ export const fr = {
   confirmReset: 'Mettre {name} à 0 ?',
   whoToShow: 'Saisir pour qui ?',
   winner: '{name} gagne !',
+  wonDetail: 'Vainqueur',
+  resetBy: 'Ce tour a remis {names} à 0.',
+  deleteResetNumbered: 'Supprimer la remise à 0 n°{n}',
   undoLast: 'Annuler le dernier tour',
 
   you: 'À toi de jouer',

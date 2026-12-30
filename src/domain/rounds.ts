@@ -7,7 +7,9 @@ export type Cell = {
   reset: boolean;
   /** The turn and the manual reset behind this cell, when a correction can reach them. */
   turnId?: string;
-  resetId?: string;
+  resetIds?: string[];
+  /** Set when another player's turn reset this one: the turn to correct. */
+  causeId?: string;
 };
 export type Round = Record<PlayerId, Cell>;
 
@@ -16,16 +18,15 @@ export function rounds(state: GameState): Round[] {
   const rows: Round[] = [];
   let row: Round = {};
   const newRow = () => rows.push((row = {}));
-  const markReset = (id: PlayerId) => {
-    row[id] = { ...row[id], points: row[id]?.points ?? null, total: 0, reset: true };
+  const markReset = (id: PlayerId, by: Partial<Cell>) => {
+    row[id] = { ...row[id], ...by, points: row[id]?.points ?? null, total: 0, reset: true };
   };
 
   for (const { action, total, refused, resets, ignored } of state.log) {
     if (ignored || (action.type !== 'turn' && action.type !== 'reset')) continue;
     if (!rows.length) newRow();
     if (action.type === 'reset') {
-      markReset(action.playerId);
-      row[action.playerId].resetId = action.id;
+      markReset(action.playerId, { resetIds: [...(row[action.playerId]?.resetIds ?? []), action.id] });
       continue;
     }
     if (row[action.playerId]?.points != null) newRow();
@@ -36,7 +37,7 @@ export function rounds(state: GameState): Round[] {
       reset: !!row[action.playerId]?.reset,
       turnId: action.id,
     };
-    resets.forEach(markReset);
+    resets.forEach((id) => markReset(id, { causeId: action.id }));
   }
   return rows;
 }

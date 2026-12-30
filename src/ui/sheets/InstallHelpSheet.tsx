@@ -7,7 +7,11 @@ export function needsInstallHelp() {
   const standalone =
     (navigator as { standalone?: boolean }).standalone === true ||
     window.matchMedia?.('(display-mode: standalone)').matches;
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone;
+  // An iPad presents itself as a Mac: only the touch screen tells them apart.
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return ios && !standalone;
 }
 
 export function InstallHelpSheet({ onClose }: { onClose: () => void }) {

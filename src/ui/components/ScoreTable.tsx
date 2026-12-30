@@ -13,8 +13,7 @@ function ScoreCell({ cell, label, onPick }: { cell?: Cell; label: string; onPick
       {cell.reset && <div className={styles.reset}>{t('wasReset')}</div>}
     </>
   );
-  // A reset received from someone else is corrected on the turn that caused it.
-  if (!onPick || (!cell.turnId && !cell.resetId)) return <td>{content}</td>;
+  if (!onPick || (!cell.turnId && !cell.resetIds && !cell.causeId)) return <td>{content}</td>;
   return (
     <td>
       <button type="button" className={styles.cell} aria-label={label} onClick={onPick}>{content}</button>
@@ -25,6 +24,17 @@ function ScoreCell({ cell, label, onPick }: { cell?: Cell; label: string; onPick
 /** The score sheet, turn by turn. Cells can be tapped only when `onPick` is given. */
 export function ScoreTable({ state, onPick }: { state: GameState; onPick?: (target: Target) => void }) {
   const players = state.order.map((id) => state.players[id]);
+  const table = rounds(state);
+
+  /** A reset received without playing is corrected on the turn that caused it. */
+  const targetOf = (turn: number, playerId: string): Target => {
+    const round = table[turn - 1];
+    const cell = round[playerId];
+    if (cell.turnId || cell.resetIds) return { cell, playerId, turn };
+    const [actor, caused] = Object.entries(round).find(([, c]) => c.turnId === cell.causeId)!;
+    return { cell: caused, playerId: actor, turn };
+  };
+
   return (
     <table className={styles.table}>
       <thead>
@@ -34,12 +44,12 @@ export function ScoreTable({ state, onPick }: { state: GameState; onPick?: (targ
         </tr>
       </thead>
       <tbody>
-        {rounds(state).map((round, i) => (
+        {table.map((round, i) => (
           <tr key={i}>
             <th scope="row">{i + 1}</th>
             {players.map((p) => (
               <ScoreCell key={p.id} cell={round[p.id]} label={t('correctCell', { turn: i + 1, name: p.name })}
-                onPick={onPick && (() => onPick({ cell: round[p.id], playerId: p.id, turn: i + 1 }))} />
+                onPick={onPick && (() => onPick(targetOf(i + 1, p.id)))} />
             ))}
           </tr>
         ))}

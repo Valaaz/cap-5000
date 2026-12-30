@@ -42,6 +42,7 @@ export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewG
   const history = state.log.filter((e) => !e.ignored).slice(-LAST_TURNS).reverse();
 
   const detail = (p: (typeof ranking)[number]) => {
+    if (state.winnerId) return p.id === state.winnerId ? t('wonDetail') : '';
     if (p.id === current.id) return t('you');
     if (!p.opened) return t('stillClosed');
     const gap = p.total - current.total;

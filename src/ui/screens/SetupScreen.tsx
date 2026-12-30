@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Settings } from '../../domain/types';
 import { MAX_PLAYERS, namesError, pointsError } from '../../domain/validate';
 import { t, type MessageKey } from '../../i18n';
+import { readDraft, writeDraft } from '../../state/setupDraft';
 import { Button } from '../components/Button';
 import { SortableList } from '../components/SortableList';
 import { ValuePicker } from '../components/ValuePicker';
@@ -28,11 +29,15 @@ type Props = {
 };
 
 export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
-  const [players, setPlayers] = useState(() => (initialNames.length ? initialNames : ['', '']).map((n) => row(n)));
+  const [players, setPlayers] = useState(() =>
+    (readDraft() ?? (initialNames.length ? initialNames : ['', ''])).map((n) => row(n)),
+  );
   const [settings, setSettings] = useState<Settings>({ target: 5000, opening: 750 });
   const [picking, setPicking] = useState<keyof Settings | null>(null);
 
   const names = players.map((p) => p.name);
+  useEffect(() => writeDraft(names));
+  useEffect(() => () => writeDraft(null), []);
   const error = namesError(names);
   const rename = (id: string, name: string) =>
     setPlayers((all) => all.map((p) => (p.id === id ? { ...p, name } : p)));

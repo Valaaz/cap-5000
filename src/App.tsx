@@ -9,6 +9,7 @@ import { useBackClose } from './state/useBackClose';
 import { useGame } from './state/useGame';
 import { useStore } from './state/useStore';
 import { pastGames } from './state/pastGames';
+import { readDraft } from './state/setupDraft';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HistoryScreen } from './ui/screens/HistoryScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
@@ -24,7 +25,7 @@ type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 
 export function App() {
   const { store, corrupted, saveFailed, startGame, updateGame, setPrefs } = useStore();
   const api = useGame(store.current, updateGame);
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(() => (readDraft() ? 'setup' : 'home'));
   const [pastId, setPastId] = useState<string | null>(null);
   useTheme(store.prefs.theme);
   // One layer per level: home, then a screen, then what sits above it.
