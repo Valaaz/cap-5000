@@ -31,6 +31,7 @@ export const fr = {
   errorDuplicate: 'Deux joueurs ont le même nom',
 
   leaderboard: 'Classement',
+  turnNumber: 'Tour {n}',
   turnOf: 'Au tour de {name}',
   viewOf: 'Vue de {name}',
   remaining: 'encore {value} pour atteindre {target}',

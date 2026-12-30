@@ -1,6 +1,7 @@
 .screen { composes: screen from './screen.module.css'; }
 .hero { text-align: center; }
 .name { color: var(--name); font-size: 1.3em; }
+.round { font-size: 15px; opacity: 0.85; }
 .who { min-height: 44px; border: 0; background: transparent; font-size: 20px; }
 .total { font-family: var(--font-title); font-size: clamp(72px, 27vw, 104px); line-height: 1.05; }
 .fact { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 88px; font-size: 18px; }

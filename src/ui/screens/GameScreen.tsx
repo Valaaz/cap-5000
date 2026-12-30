@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { insights } from '../../domain/insights';
+import { currentRound } from '../../domain/rounds';
 import { t } from '../../i18n';
 import { justRecorded, type GameApi } from '../../state/useGame';
 import { Button } from '../components/Button';
@@ -69,6 +70,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       <ZombieBanner state={state} target={game.settings.target} />
 
       <div className={styles.hero}>
+        <div className={styles.round}>{t('turnNumber', { n: currentRound(state) })}</div>
         <button type="button" className={styles.who} onClick={() => setSheet('view')}>
           {before}
           <span className={styles.name}>{player.name}</span>

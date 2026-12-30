@@ -41,3 +41,10 @@ export function rounds(state: GameState): Round[] {
   }
   return rows;
 }
+
+/** Number of the row the next score goes into; the last one once the game is won. */
+export function currentRound(state: GameState): number {
+  const table = rounds(state);
+  const full = !state.winnerId && table.at(-1)?.[state.currentPlayerId]?.points != null;
+  return Math.max(1, table.length + (full ? 1 : 0));
+}

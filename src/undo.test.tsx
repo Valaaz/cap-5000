@@ -41,3 +41,8 @@ describe('confirming before undo', () => {
     expect(actions()).toHaveLength(1);
   });
 });
+
+it('shows the current turn number on the game screen', () => {
+  open(game(['Léa', 'Paul'], ['Léa', 800], ['Paul', 900]));
+  expect(screen.getByText('Tour 2')).toBeInTheDocument();
+});
