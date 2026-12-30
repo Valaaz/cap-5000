@@ -6,4 +6,3 @@
 .order { flex: none; min-width: 20px; color: var(--muted); }
 .name { flex: 1; min-width: 0; font-size: 20px; overflow-wrap: anywhere; }
 .score { font-family: var(--font-title); font-size: 30px; }
-.table { flex: none; overflow-x: auto; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); }

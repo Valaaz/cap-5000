@@ -38,9 +38,9 @@ export function App() {
   useEffect(() => {
     if (screen === 'home') update?.();
   }, [update, screen]);
-  // A past game starts at its top; the list keeps its place when coming back.
+  // A past game and the table start at their top; the list keeps its place when coming back.
   useLayoutEffect(() => {
-    if (screen === 'past') document.documentElement.scrollTop = 0;
+    if (screen === 'past' || screen === 'table') document.documentElement.scrollTop = 0;
   }, [screen]);
   // One layer per level: home, then a screen, then what sits above it.
   useBackClose(screen !== 'home', () => setScreen('home'));

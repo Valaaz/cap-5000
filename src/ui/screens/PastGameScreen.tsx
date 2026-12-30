@@ -34,9 +34,7 @@ export function PastGameScreen({ game, onBack }: { game: Game; onBack: () => voi
           ))}
         </ol>
       </Card>
-      <div className={styles.table} role="region" aria-label={t('tableLabel')} tabIndex={0}>
-        <ScoreTable state={state} />
-      </div>
+      <ScoreTable state={state} />
     </main>
   );
 }

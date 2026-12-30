@@ -12,13 +12,13 @@ export function TableScreen({ api, onBack }: { api: GameApi; onBack: () => void 
   const [target, setTarget] = useState<Target | null>(null);
   return (
     <main className={styles.screen} data-wide>
-      <TopBar title={t('table')}>
-        <Button variant="pill" onClick={onBack}>{t('back')}</Button>
-      </TopBar>
-      <p className={styles.hint}>{t('correctHint')}</p>
-      <div className={styles.scroll} tabIndex={0} role="region" aria-label={t('tableLabel')}>
-        <ScoreTable state={state} onPick={setTarget} />
+      <div className={styles.bar}>
+        <TopBar title={t('table')}>
+          <Button variant="pill" onClick={onBack}>{t('back')}</Button>
+        </TopBar>
       </div>
+      <p className={styles.hint}>{t('correctHint')}</p>
+      <ScoreTable state={state} onPick={setTarget} />
       {target && <CorrectionSheet api={api} target={target} onClose={() => setTarget(null)} />}
     </main>
   );
