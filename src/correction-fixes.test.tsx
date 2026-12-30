@@ -54,6 +54,7 @@ describe('after a wrong correction', () => {
     await correct(user, 'tour 1 de A', '5000');
     await toGame(user);
     await user.click(button('Annuler le dernier tour'));
+    await user.click(button('Valider'));
     expect(saved()).toHaveLength(5);
     expect(saved()[0]).toMatchObject({ points: 800 });
   });
@@ -66,6 +67,7 @@ describe('after a wrong correction', () => {
     await user.click(button('Valider la correction'));
     await toGame(user);
     await user.click(button('Annuler'));
+    await user.click(button('Valider'));
     expect(saved()).toHaveLength(1);
   });
 });

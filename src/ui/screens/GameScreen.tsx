@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { insights } from '../../domain/insights';
 import { t } from '../../i18n';
-import type { GameApi } from '../../state/useGame';
+import { justRecorded, type GameApi } from '../../state/useGame';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { TopBar } from '../components/TopBar';
@@ -11,12 +11,13 @@ import { ConfirmSheet } from '../sheets/ConfirmSheet';
 import { PlayerPickerSheet } from '../sheets/PlayerPickerSheet';
 import { ScoreSheet } from '../sheets/ScoreSheet';
 import { WinnerSheet } from '../sheets/WinnerSheet';
+import { undoTitle } from '../sheets/undoTitle';
 import styles from './GameScreen.module.css';
 
 // Past this many players the dots pile up: keep only me, my target and my threat.
 const TRACK_LIMIT = 6;
 
-type Sheet = 'score' | 'view' | 'reset' | { confirmReset: string } | null;
+type Sheet = 'score' | 'view' | 'reset' | 'undo' | { confirmReset: string } | null;
 
 type Props = { api: GameApi; onHome: () => void; onLeaderboard: () => void; onNewGame: () => void };
 
@@ -46,6 +47,8 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
     : id === state.currentPlayerId ? 'turnOf' : 'viewOf';
   const [before, after] = t(sentence, { name: '\n' }).split('\n');
   const close = () => setSheet(null);
+  // A second tap on "Valider" can land here: no question right after a score.
+  const askUndo = () => { if (!justRecorded(game)) setSheet('undo'); };
 
   const onTrack = active.length <= TRACK_LIMIT
     ? active
@@ -105,7 +108,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         <div className={styles.row}>
           <Button variant="warning" disabled={over} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
           <Button variant="danger" disabled={over || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
-          <Button disabled={!game.actions.length && !game.corrections?.length} onClick={api.undo}>{t('undo')}</Button>
+          <Button disabled={!game.actions.length && !game.corrections?.length} onClick={askUndo}>{t('undo')}</Button>
         </div>
       </div>
 
@@ -125,8 +128,12 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         <ConfirmSheet title={t('confirmReset', { name: name(sheet.confirmReset) })} onClose={close}
           onConfirm={() => { api.reset(sheet.confirmReset); close(); }} />
       )}
-      {over && !winnerSeen && (
-        <WinnerSheet name={name(state.winnerId!)} onNewGame={onNewGame} onUndo={api.undo}
+      {sheet === 'undo' && (
+        <ConfirmSheet title={undoTitle(game, state)} onClose={close}
+          onConfirm={() => { api.undo(); close(); }} />
+      )}
+      {over && !winnerSeen && !sheet && (
+        <WinnerSheet name={name(state.winnerId!)} onNewGame={onNewGame} onUndo={askUndo}
           onClose={() => setWinnerSeen(true)} />
       )}
     </main>

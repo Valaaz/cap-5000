@@ -65,6 +65,11 @@ export const fr = {
   wonDetail: 'Vainqueur',
   resetBy: 'Ce tour a remis {names} à 0.',
   deleteResetNumbered: 'Supprimer la remise à 0 n°{n}',
+  undoTurn: 'Annuler le tour de {name} ({points}) ?',
+  undoReset: 'Annuler la remise à 0 de {name} ?',
+  undoAdd: 'Annuler l’ajout de {name} ?',
+  undoRemove: 'Annuler le retrait de {name} ?',
+  undoCorrection: 'Annuler la dernière correction ?',
   undoLast: 'Annuler le dernier tour',
 
   you: 'À toi de jouer',
