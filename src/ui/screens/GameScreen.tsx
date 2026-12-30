@@ -70,7 +70,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       <ZombieBanner state={state} target={game.settings.target} />
 
       <div className={styles.hero}>
-        <div className={styles.round}>{t('turnNumber', { n: currentRound(state) })}</div>
+        <div className={styles.turnNumber}>{t('turnNumber', { n: currentRound(state) })}</div>
         <button type="button" className={styles.who} onClick={() => setSheet('view')}>
           {before}
           <span className={styles.name}>{player.name}</span>

@@ -11,6 +11,7 @@
 .threat > div:first-child > div:first-child, .threat .gap { color: var(--bad); }
 .actions { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.turnNumber { font-size: 24px; font-weight: bold; opacity: 0.85; }
 
 /* Small phones: everything must fit without scrolling. */
 @media (max-height: 700px) {
