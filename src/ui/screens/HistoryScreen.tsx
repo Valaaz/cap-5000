@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { replay } from '../../domain/replay';
 import type { Game } from '../../domain/types';
 import { t } from '../../i18n';
 import { Button } from '../components/Button';
 import { TopBar } from '../components/TopBar';
+import { ConfirmSheet } from '../sheets/ConfirmSheet';
 import { playedOn } from './playedOn';
 import styles from './HistoryScreen.module.css';
 
@@ -12,11 +14,17 @@ type Props = {
   games: Game[];
   months: number;
   onMonths: (months: number) => void;
+  /** How many games a duration would erase. */
+  erasedBy: (months: number) => number;
   onOpen: (id: string) => void;
   onBack: () => void;
 };
 
-export function HistoryScreen({ games, months, onMonths, onOpen, onBack }: Props) {
+export function HistoryScreen({ games, months, onMonths, erasedBy, onOpen, onBack }: Props) {
+  const [asked, setAsked] = useState<number | null>(null);
+  const erased = asked === null ? 0 : erasedBy(asked);
+  const choose = (n: number) => (erasedBy(n) ? setAsked(n) : onMonths(n));
+
   return (
     <main className={styles.screen}>
       <TopBar title={t('pastGames')}>
@@ -44,11 +52,15 @@ export function HistoryScreen({ games, months, onMonths, onOpen, onBack }: Props
         <div className={styles.durations}>
           {DURATIONS.map((n) => (
             <Button key={n} variant={n === months ? 'primary' : 'neutral'} aria-pressed={n === months}
-              onClick={() => onMonths(n)}>{n === 12 ? t('oneYear') : t('months', { n })}</Button>
+              onClick={() => choose(n)}>{n === 12 ? t('oneYear') : t('months', { n })}</Button>
           ))}
         </div>
         <div className={styles.hint}>{t('keepHint')}</div>
       </div>
+      {asked !== null && (
+        <ConfirmSheet title={erased === 1 ? t('eraseOne') : t('eraseMany', { n: erased })}
+          onClose={() => setAsked(null)} onConfirm={() => { onMonths(asked); setAsked(null); }} />
+      )}
     </main>
   );
 }

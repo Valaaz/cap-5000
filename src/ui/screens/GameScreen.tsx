@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { diff, undoLast } from '../../domain/edit';
 import { insights } from '../../domain/insights';
+import { replay } from '../../domain/replay';
 import { currentRound } from '../../domain/rounds';
 import { t } from '../../i18n';
 import { justRecorded, type GameApi } from '../../state/useGame';
@@ -8,6 +10,7 @@ import { Card } from '../components/Card';
 import { TopBar } from '../components/TopBar';
 import { Track } from '../components/Track';
 import { ZombieBanner } from '../components/ZombieBanner';
+import { ChangeList } from '../sheets/ChangeList';
 import { ConfirmSheet } from '../sheets/ConfirmSheet';
 import { PlayerPickerSheet } from '../sheets/PlayerPickerSheet';
 import { ScoreSheet } from '../sheets/ScoreSheet';
@@ -77,33 +80,37 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
           {after}
         </button>
         <div className={styles.total}>{player.total}</div>
-        <div>
-          {player.opened
-            ? t('remaining', { value: remaining, target: game.settings.target })
-            : t('notOpened', { value: game.settings.opening })}
-        </div>
+        {!over && (
+          <div>
+            {player.opened
+              ? t('remaining', { value: remaining, target: game.settings.target })
+              : t('notOpened', { value: game.settings.opening })}
+          </div>
+        )}
       </div>
 
       <Track players={onTrack} currentId={id} target={game.settings.target} />
 
-      <Card>
-        <div className={styles.fact}>
-          <div>
-            <div>{target ? t('toReset', { name: name(target.playerId) }) : t('noOneAhead')}</div>
-            <div className={styles.muted}>
-              {target ? t('hasPoints', { name: name(target.playerId), value: state.players[target.playerId].total }) : t('noTarget')}
+      {!over && (
+        <Card>
+          <div className={styles.fact}>
+            <div>
+              <div>{target ? t('toReset', { name: name(target.playerId) }) : t('noOneAhead')}</div>
+              <div className={styles.muted}>
+                {target ? t('hasPoints', { name: name(target.playerId), value: state.players[target.playerId].total }) : t('noTarget')}
+              </div>
             </div>
+            <div className={styles.gap}>{target?.gap ?? '—'}</div>
           </div>
-          <div className={styles.gap}>{target?.gap ?? '—'}</div>
-        </div>
-        <div className={`${styles.fact} ${styles.threat}`}>
-          <div>
-            <div>{threat ? t('threatens', { name: name(threat.playerId) }) : t('noThreat')}</div>
-            <div className={styles.muted}>{threat ? t('withExactly') : t('nooneBehind')}</div>
+          <div className={`${styles.fact} ${styles.threat}`}>
+            <div>
+              <div>{threat ? t('threatens', { name: name(threat.playerId) }) : t('noThreat')}</div>
+              <div className={styles.muted}>{threat ? t('withExactly') : t('nooneBehind')}</div>
+            </div>
+            <div className={styles.gap}>{threat?.gap ?? '—'}</div>
           </div>
-          <div className={styles.gap}>{threat?.gap ?? '—'}</div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       <div className={styles.actions}>
         <Button variant="primary" disabled={over} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
@@ -132,7 +139,10 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       )}
       {sheet === 'undo' && (
         <ConfirmSheet title={undoTitle(game, state)} onClose={close}
-          onConfirm={() => { api.undo(); close(); }} />
+          onConfirm={() => { api.undo(); close(); }}>
+          {/* A correction has no name of its own: show what taking it back would change. */}
+          {!!game.corrections?.length && <ChangeList game={game} changes={diff(state, replay(undoLast(game)))} />}
+        </ConfirmSheet>
       )}
       {over && !winnerSeen && !sheet && (
         <WinnerSheet name={name(state.winnerId!)} onNewGame={onNewGame} onUndo={askUndo}

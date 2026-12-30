@@ -1,13 +1,15 @@
+import type { ReactNode } from 'react';
 import { t } from '../../i18n';
-import { Button } from '../components/Button';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { Sheet } from '../components/Sheet';
 
-type Props = { title: string; onConfirm: () => void; onClose: () => void };
+type Props = { title: string; onConfirm: () => void; onClose: () => void; children?: ReactNode };
 
-export function ConfirmSheet({ title, onConfirm, onClose }: Props) {
+export function ConfirmSheet({ title, onConfirm, onClose, children }: Props) {
   return (
     <Sheet title={title} onClose={onClose}>
-      <Button variant="danger" onClick={onConfirm}>{t('confirm')}</Button>
+      {children}
+      <ConfirmButton variant="danger" onClick={onConfirm}>{t('confirm')}</ConfirmButton>
     </Sheet>
   );
 }

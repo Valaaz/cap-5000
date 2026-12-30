@@ -96,6 +96,7 @@ it('keeps past games 6 months by default, and lets that be changed', async () =>
   await user.click(button('Parties passées'));
   expect(button('6 mois')).toHaveAttribute('aria-pressed', 'true');
   await user.click(button('3 mois'));
+  await user.click(button('Valider'));
   const saved = () => JSON.parse(localStorage.getItem('cap5000')!) as Store;
   expect(saved().prefs.retentionMonths).toBe(3);
   // nothing is erased until the next launch, so a slip can be undone

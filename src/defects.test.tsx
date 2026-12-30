@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -75,19 +75,6 @@ it('can remove either of two manual resets sharing a cell', async () => {
   await user.click(button('Supprimer la remise à 0 n°2'));
   await user.click(button('Valider la correction'));
   expect(actions()).toHaveLength(5);
-});
-
-it('keeps the names being typed through an update reload, and only then', async () => {
-  render(<App />);
-  const user = userEvent.setup();
-  await user.click(button('Nouvelle partie'));
-  await user.type(screen.getByRole('textbox', { name: 'Nom du joueur 1' }), 'Zoé');
-  const kept = sessionStorage.getItem('cap5000.draft')!;
-  cleanup(); // leaving the screen normally forgets the draft
-  expect(sessionStorage.getItem('cap5000.draft')).toBeNull();
-  sessionStorage.setItem('cap5000.draft', kept); // a reload runs no cleanup
-  render(<App />);
-  expect(screen.getByRole('textbox', { name: 'Nom du joueur 1' })).toHaveValue('Zoé');
 });
 
 it('offers the installation help on an iPad, which poses as a Mac', () => {

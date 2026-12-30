@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { deleteAction, diff, editTurn, insertTurn, type Changes, type Moment } from '../../domain/edit';
+import { deleteAction, diff, editTurn, insertTurn } from '../../domain/edit';
 import { replay } from '../../domain/replay';
 import type { Cell } from '../../domain/rounds';
 import type { Game, PlayerId, TurnAction } from '../../domain/types';
 import { pointsError } from '../../domain/validate';
-import { t, type MessageKey } from '../../i18n';
+import { t } from '../../i18n';
 import type { GameApi } from '../../state/useGame';
 import { newId } from '../../state/useStore';
 import { Button } from '../components/Button';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { NumberPad } from '../components/NumberPad';
 import { Sheet } from '../components/Sheet';
+import { ChangeList, playerName } from './ChangeList';
 import styles from './CorrectionSheet.module.css';
 
 /** The table cell being corrected. */
@@ -27,17 +29,13 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
   const [draft, setDraft] = useState(''); // empty keeps the old score
   const [pending, setPending] = useState<Change | null>(null);
 
-  // Someone can be missing from a state: a player added after a win is not in the game.
-  const names = (id: PlayerId) =>
-    game.players.find((p) => p.id === id)?.name ??
-    game.actions.flatMap((a) => (a.type === 'addPlayer' && a.playerId === id ? [a.name] : []))[0] ??
-    '';
+  const names = (id: PlayerId) => playerName(game, id);
 
   if (pending) {
     return (
       <Sheet title={t('changesTitle')} onClose={onClose}>
-        <ChangeList changes={diff(state, replay(pending(game)))} name={names} target={game.settings.target} />
-        <Button variant="primary" onClick={() => { api.correct(pending); onClose(); }}>{t('applyCorrection')}</Button>
+        <ChangeList game={game} changes={diff(state, replay(pending(game)))} />
+        <ConfirmButton variant="primary" onClick={() => { api.correct(pending); onClose(); }}>{t('applyCorrection')}</ConfirmButton>
         <Button onClick={() => setPending(null)}>{t('goBack')}</Button>
       </Sheet>
     );
@@ -97,44 +95,5 @@ export function CorrectionSheet({ api, target, onClose }: Props) {
         </Button>
       ))}
     </Sheet>
-  );
-}
-
-function ChangeList({ changes, name, target }: { changes: Changes; name: (id: PlayerId) => string; target: number }) {
-  const { totals, zombie, winner, turn, ignored } = changes;
-  const lines = (key: MessageKey, moments: Moment[]) =>
-    moments.map((m) => t(key, { name: name(m.playerId), turn: m.turn }));
-  const warnings = [
-    ...lines('newLostTurn', changes.newLost),
-    ...lines('lostReset', changes.lostResets),
-    ...lines('newReset', changes.newResets),
-    ...lines('keptReset', changes.keptResets),
-    ...changes.gone.map((id) => t('playerGone', { name: name(id) })),
-    ...changes.opening.map((o) => t(o.opened ? 'nowOpened' : 'nowClosed', { name: name(o.playerId) })),
-  ];
-  if (zombie !== undefined) {
-    warnings.push(
-      zombie
-        ? t('zombieNow', { name: name(zombie.holderId), target, names: zombie.pending.map(name).join(', ') })
-        : t('zombieEnds'),
-    );
-  }
-  if (winner !== undefined) warnings.push(winner ? t('winnerNew', { name: name(winner) }) : t('winnerGone'));
-  if (turn) warnings.push(t('nowTurnOf', { name: name(turn) }));
-  if (ignored) warnings.push(t('ignoredTurns', { n: ignored }));
-
-  return (
-    <div>
-      {totals.map((total) => (
-        <div key={total.playerId} className={styles.total}>
-          <span>{name(total.playerId)}</span>
-          <span className={styles.numbers}>
-            <span className={styles.old}>{total.before}</span> → {total.after}
-          </span>
-        </div>
-      ))}
-      {!totals.length && <p>{t('noChange')}</p>}
-      {warnings.map((warning) => <p key={warning} className={styles.warning}>{warning}</p>)}
-    </div>
   );
 }
