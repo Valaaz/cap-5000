@@ -2,8 +2,8 @@
   composes: screen from './screen.module.css';
   --bar: calc(68px + env(safe-area-inset-top));
   --sheet-top: var(--bar);
-  --sheet-radius: 18px;
-  --foot-radius: 0px;
+  /* Square corners: rounded ones let the rows show through the headers that stick. */
+  --sheet-radius: 0px;
   gap: 0;
   padding: 0 12px env(safe-area-inset-bottom);
 }
@@ -22,7 +22,7 @@
 
 /* A phone on its side: the table takes everything, "back" sits in its corner. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .screen { --sheet-top: 0px; --sheet-radius: 0px; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .screen { --sheet-top: 0px; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .hint { display: none; }
   .bar {
     position: fixed;
