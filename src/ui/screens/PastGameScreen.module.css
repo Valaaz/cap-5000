@@ -1,4 +1,8 @@
-.screen { composes: screen from './screen.module.css'; }
+.screen {
+  composes: screen from './screen.module.css';
+  /* Square corners: rounded ones let the rows show through the headers that stick. */
+  --sheet-radius: 0px;
+}
 .date { margin: 0; text-align: center; }
 .ranking { margin: 0; padding: 0; list-style: none; }
 .ranking li { display: flex; align-items: center; gap: 10px; min-height: 60px; }

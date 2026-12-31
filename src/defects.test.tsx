@@ -81,7 +81,7 @@ it('offers the installation help on an iPad, which poses as a Mac', () => {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15');
   Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
   render(<App />);
-  expect(screen.getByRole('dialog', { name: 'Installer sur iPhone' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Installer l’application' })).toBeInTheDocument();
   Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
 });
 

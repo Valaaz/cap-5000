@@ -12,7 +12,7 @@ export function JoinScreen({ onJoin, onBack, message }: Props) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [scanning, setScanning] = useState(false);
-  useBackClose(scanning, () => setScanning(false));
+  useBackClose(scanning, () => setScanning(false), 4);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onJoin(code, name);

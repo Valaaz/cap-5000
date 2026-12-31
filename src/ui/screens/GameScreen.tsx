@@ -36,7 +36,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
 
   // Any new or undone action hands the screen back to whoever's turn it is. A panel opened before
   // was about another turn: another phone moved the game, so it closes without writing.
-  const lastMove = `${game.actions.length}:${game.actions.at(-1)?.id}`;
+  const lastMove = `${game.actions.length}:${game.actions.at(-1)?.id}:${game.corrections?.length ?? 0}`;
   useEffect(() => {
     setViewed(null);
     setWinnerSeen(false);
@@ -97,7 +97,10 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       )}
 
       <div className={styles.hero}>
-        <div className={styles.turnNumber}>{t('turnNumber', { n: currentRound(state) })}</div>
+        {/* The number is that of the turn being played: it says nothing about someone else. */}
+        {(me || state.winnerId || id === state.currentPlayerId) && (
+          <div className={styles.turnNumber}>{t('turnNumber', { n: currentRound(state) })}</div>
+        )}
         <button type="button" className={styles.who} disabled={!!me} onClick={() => setSheet('view')}>
           {before}
           <span className={styles.name}>{player.name}</span>

@@ -94,6 +94,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
       setScreen((s) => (s === 'share' || s === 'join' || s === 'setup' ? s : 'room'));
     if (step) lastStep.current = step;
   }, [step]);
+  // Names typed for a new game, kept until it starts.
+  const [draft, setDraft] = useState<string[]>();
   const [pastId, setPastId] = useState<string | null>(null);
   useTheme(store.prefs.theme);
   // Reloading for an update is only safe on the home menu: nothing is being typed there.
@@ -106,10 +108,10 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (screen === 'past' || screen === 'table') document.documentElement.scrollTop = 0;
   }, [screen]);
   // One layer per level: home, then a screen, then what sits above it.
-  useBackClose(screen !== 'home', () => setScreen('home'));
+  useBackClose(screen !== 'home', () => setScreen('home'), 1);
   useBackClose(screen === 'leaderboard' || screen === 'table' || screen === 'past',
-    () => setScreen(screen === 'past' ? 'history' : gameScreen));
-  useBackClose(screen === 'table', () => setScreen('leaderboard'));
+    () => setScreen(screen === 'past' ? 'history' : gameScreen), 2);
+  useBackClose(screen === 'table', () => setScreen('leaderboard'), 3);
 
   const roomWarning = !inRoom || screen === 'home' ? null
     : offlineApi ? t('lastSeen')
@@ -149,6 +151,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
   };
   const start = (names: string[], settings: Settings) => {
     quitRoom();
+    setDraft(undefined);
     startGame(names, settings);
     setScreen('game');
   };
@@ -251,7 +254,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (screen === 'setup')
       return (
         <SetupScreen
-          initialNames={api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
+          onNames={setDraft}
+          initialNames={draft ?? api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
           onResume={api ? () => setScreen(gameScreen) : undefined}
           onStart={(names, settings) => replacingGame(() => start(names, settings))}
         />
@@ -267,6 +271,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (!api || screen === 'home')
       return (
         <HomeScreen
+          finished={!inRoom && !!local?.state.winnerId}
           onResume={inRoom ? () => { if (!shared.uid) shared.retry(); setScreen('room'); }
             : api ? () => setScreen('game') : undefined}
           onShare={gateway ? () => newGame('share') : undefined}

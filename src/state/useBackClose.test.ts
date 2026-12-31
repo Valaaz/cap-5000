@@ -25,3 +25,25 @@ describe('useBackClose', () => {
     expect(screen).not.toHaveBeenCalled();
   });
 });
+
+it('closes nothing on "forward", and goes back where the screen is', async () => {
+  // Let the rewinds of the tests above finish.
+  await new Promise((done) => setTimeout(done, 50));
+  const go = vi.spyOn(history, 'go').mockImplementation(() => {});
+  const close = vi.fn();
+  renderHook(() => useBackClose(true, close));
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: { depth: 50 } })); });
+  expect(close).not.toHaveBeenCalled();
+  expect(go.mock.calls[0][0]).toBeLessThan(0);
+  go.mockRestore();
+});
+
+it('drops the history entries left by the page before a reload', async () => {
+  history.replaceState({ depth: 2 }, '');
+  const go = vi.spyOn(history, 'go').mockImplementation(() => {});
+  vi.resetModules();
+  await import('./useBackClose');
+  expect(go).toHaveBeenCalledWith(-2);
+  go.mockRestore();
+  history.replaceState(null, '');
+});

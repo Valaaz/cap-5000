@@ -8,7 +8,7 @@ import { game } from './domain/test-helpers';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
 const seed = () =>
   saveStore(localStorage, { ...emptyStore(), current: { ...game(['Léa', 'Paul']), updatedAt: Date.now() } });
-const help = () => screen.queryByRole('dialog', { name: 'Installer sur iPhone' });
+const help = () => screen.queryByRole('dialog', { name: 'Installer l’application' });
 
 afterEach(() => vi.restoreAllMocks());
 

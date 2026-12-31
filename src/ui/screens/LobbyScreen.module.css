@@ -22,3 +22,5 @@
 /* Left aligned: a centred caret sits in the middle of the placeholder. */
 .add input { min-height: 56px; padding: 0 16px; border: 2px solid var(--line); border-radius: 16px; font-size: 20px; }
 .footer { margin-top: auto; display: flex; flex-direction: column; }
+/* "Salle d'attente" between two buttons must stay on one line. */
+.screen h1 { font-size: clamp(15px, 4.6vw, 22px); white-space: nowrap; }

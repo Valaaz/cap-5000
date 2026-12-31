@@ -11,6 +11,9 @@ type Props<T> = {
 
 const GAP = 10;
 const SLIDE_MS = 180;
+// Within this distance of the top or bottom of the screen, a drag scrolls the page.
+const EDGE = 80;
+const SCROLL_STEP = 8;
 
 /** Vertical list reordered by dragging the six-dot handle, or with the arrow keys. */
 export function SortableList<T extends { id: string }>({ items, label, onReorder, renderItem }: Props<T>) {
@@ -21,6 +24,7 @@ export function SortableList<T extends { id: string }>({ items, label, onReorder
   // The pointer listeners outlive a render: they read the latest order from here.
   const latest = useRef(items);
   latest.current = items;
+  const busy = useRef(false); // one row, one finger
 
   // Rows that changed place slide from where they were.
   useLayoutEffect(() => {
@@ -53,16 +57,21 @@ export function SortableList<T extends { id: string }>({ items, label, onReorder
   };
 
   const down = (id: string) => (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || busy.current) return;
+    busy.current = true;
+    const { pointerId } = e;
     e.preventDefault(); // no text selection while dragging with a mouse
     const step = e.currentTarget.closest('li')!.getBoundingClientRect().height + GAP;
     let origin = e.clientY;
 
-    const follow = (event: globalThis.PointerEvent) => {
-      let offset = event.clientY - origin;
+    let pointer: number | null = null; // where the finger is, once it has moved
+    let frame = 0;
+
+    const place = (y: number) => {
+      let offset = y - origin;
       while (Math.abs(offset) > step / 2 && move(id, Math.sign(offset))) {
         origin += Math.sign(offset) * step;
-        offset = event.clientY - origin;
+        offset = y - origin;
       }
       // At either end the row only gives a little, it does not leave the list.
       const index = latest.current.findIndex((i) => i.id === id);
@@ -70,8 +79,30 @@ export function SortableList<T extends { id: string }>({ items, label, onReorder
       if (index === latest.current.length - 1) offset = Math.min(offset, GAP);
       setDragged({ id, offset });
     };
+    const follow = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      pointer = event.clientY;
+      place(pointer);
+    };
+    // A finger resting near an edge keeps the page moving: a long list does not fit on screen.
+    const scroll = () => {
+      frame = requestAnimationFrame(scroll);
+      if (pointer === null) return;
+      const step = pointer > window.innerHeight - EDGE ? SCROLL_STEP : pointer < EDGE ? -SCROLL_STEP : 0;
+      if (!step) return;
+      const before = window.scrollY;
+      window.scrollBy(0, step);
+      const moved = window.scrollY - before;
+      if (moved) {
+        origin -= moved;
+        place(pointer);
+      }
+    };
     // Listened on the window: reordering moves the handle in the page, which drops a pointer capture.
-    const end = () => {
+    const end = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      busy.current = false;
+      cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', follow);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
@@ -80,6 +111,7 @@ export function SortableList<T extends { id: string }>({ items, label, onReorder
     window.addEventListener('pointermove', follow);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
+    frame = requestAnimationFrame(scroll);
     setDragged({ id, offset: 0 });
   };
 

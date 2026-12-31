@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Settings } from '../../domain/types';
 import { MAX_PLAYERS, namesError } from '../../domain/validate';
 import { t, type MessageKey } from '../../i18n';
@@ -20,15 +20,21 @@ type Props = {
   initialNames?: string[];
   onStart: (names: string[], settings: Settings) => void;
   onResume?: () => void;
+  onNames?: (names: string[]) => void;
 };
 
-export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
+export function SetupScreen({ initialNames = [], onStart, onResume, onNames }: Props) {
   const [players, setPlayers] = useState(() =>
     (initialNames.length ? initialNames : ['', '']).map((n) => row(n)),
   );
   const [settings, setSettings] = useState<Settings>({ target: 5000, opening: 750 });
 
   const names = players.map((p) => p.name);
+  // Only a list the user touched is kept: an untouched one follows the current game.
+  const proposed = useRef(players);
+  useEffect(() => {
+    if (players !== proposed.current) onNames?.(players.map((p) => p.name));
+  }, [players, onNames]);
   const error = namesError(names);
   const rename = (id: string, name: string) =>
     setPlayers((all) => all.map((p) => (p.id === id ? { ...p, name } : p)));
