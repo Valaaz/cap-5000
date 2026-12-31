@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { applyCorrection, undoLast } from '../domain/edit';
 import { replay } from '../domain/replay';
-import type { Action, Game, NewAction, PlayerId } from '../domain/types';
+import { rights, type Rights } from '../domain/rights';
+import type { Action, Game, GameState, NewAction, PlayerId } from '../domain/types';
 import { newId } from './useStore';
 
 // ponytail: the author is always the host until the shared mode gives players an identity.
@@ -15,9 +16,22 @@ export const justRecorded = (game: Game) => {
   return since >= 0 && since < TAP_GUARD_MS;
 };
 
-export type GameApi = NonNullable<ReturnType<typeof useGame>>;
+/** What the game screens work with, on one phone or in a room. */
+export type GameApi = {
+  game: Game;
+  state: GameState;
+  rights: Rights;
+  /** The player holding the phone, when it is not the host's. */
+  me?: PlayerId;
+  addTurn: (playerId: PlayerId, points: number) => void;
+  reset: (playerId: PlayerId) => void;
+  addPlayer: (name: string) => void;
+  removePlayer: (playerId: PlayerId) => void;
+  correct: (change: (game: Game) => Game) => void;
+  undo: () => void;
+};
 
-export function useGame(game: Game | null, updateGame: (change: (game: Game) => Game) => void) {
+export function useGame(game: Game | null, updateGame: (change: (game: Game) => Game) => void): GameApi | null {
   const state = useMemo(() => (game ? replay(game) : null), [game]);
   if (!game || !state) return null;
 
@@ -35,6 +49,7 @@ export function useGame(game: Game | null, updateGame: (change: (game: Game) => 
   return {
     game,
     state,
+    rights: rights(game, state, { role: 'host' }),
     addTurn: (playerId: PlayerId, points: number) => append({ type: 'turn', playerId, points }),
     reset: (playerId: PlayerId) => append({ type: 'reset', playerId }),
     addPlayer: (name: string) => append({ type: 'addPlayer', playerId: newId(), name: name.trim() }),

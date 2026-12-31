@@ -2,7 +2,16 @@ import type { Game } from '../domain/types';
 
 export type ThemePref = 'light' | 'dark' | 'system';
 export type Prefs = { theme: ThemePref; retentionMonths: number; installHelpSeen?: boolean };
-export type Store = { version: 1; current: Game | null; archive: Game[]; prefs: Prefs };
+export type Store = {
+  version: 1;
+  current: Game | null;
+  archive: Game[];
+  prefs: Prefs;
+  /** The shared game this phone is in, and the last game seen there. */
+  room?: { code: string; seen?: Game };
+  /** The rooms this phone created, to delete the old ones. */
+  hosted?: { code: string; createdAt: number }[];
+};
 
 const KEY = 'cap5000';
 const BACKUP_KEY = `${KEY}.backup`;
