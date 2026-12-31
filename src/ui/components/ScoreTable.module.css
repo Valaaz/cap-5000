@@ -12,7 +12,7 @@
 .head, .foot { position: sticky; z-index: 3; overflow: hidden; border-radius: var(--sheet-radius, 18px); }
 .head { top: var(--sheet-top, 0px); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .foot { bottom: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
-.body { flex: 1 0 auto; overflow-x: auto; overflow-y: hidden; }
+.body { flex: 1 0 auto; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; }
 /* Three tables, one set of column widths. */
 .table {
   width: max(100%, calc(var(--turn) + var(--players) * var(--col)));

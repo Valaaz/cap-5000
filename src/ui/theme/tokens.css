@@ -36,6 +36,12 @@
   --key: var(--card);
 }
 
+/* No bounce, stretch or pull-to-refresh at the ends of a scroll, like a native app. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 *,
 *::before,
 *::after {
@@ -93,7 +99,6 @@ button:disabled {
 :root:has([role='dialog']),
 :root:has([role='dialog']) body {
   overflow: hidden;
-  overscroll-behavior: none;
 }
 /* `hidden` would turn the body into a scroll box and unstick the headers behind the panel. */
 :root:has([role='dialog']) body {
