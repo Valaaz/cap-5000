@@ -153,7 +153,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
           ) : !over && !api.entersFor!(state.currentPlayerId) && (
             <p className={styles.wait}>{t('isNoting', { name: name(state.currentPlayerId) })}</p>
           )}
-          <div className={enters ? styles.row : styles.actions}>
+          <div className={!enters ? styles.actions : undoShown ? styles.row : styles.pair}>
             {enters && (
               <>
                 <Button variant="warning" disabled={over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
