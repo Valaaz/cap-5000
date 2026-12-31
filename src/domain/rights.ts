@@ -24,7 +24,8 @@ export function rights(game: Game, state: GameState, seat: Seat, undone: Undone 
   const playing = !!player && !player.removed && !state.winnerId;
   const myTurn = playing && state.currentPlayerId === playerId;
   const last = game.actions.at(-1);
-  const undo = playing && !!last && last.author === playerId
+  // Once the host has corrected something, only the host goes back.
+  const undo = playing && !game.corrections?.length && !!last && last.author === playerId
     && (last.type === 'turn' || last.type === 'reset') && undone[playerId] !== turnKey(game, last);
   return { record: myTurn, reset: myTurn, undo, correct: false, managePlayers: false };
 }

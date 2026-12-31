@@ -130,6 +130,15 @@ describe('a player during the game', () => {
     await assertSucceeds(write('lea', played));
   });
 
+  it('cannot take a turn back once the host corrected something', async () => {
+    const base = started();
+    const played = after(base, turnOf(base, 'lea', 900));
+    const corrected = after(played, hostEdit('host', (g) => applyCorrection(g, (x) => editTurn(x, x.actions[0].id, { points: 850 }))));
+    await seed(corrected);
+    const forged = tamper(corrected, (c) => { c.game.actions = c.game.actions.slice(0, -1); c.undone = { [id(c, 'lea')]: 1 }; });
+    await assertFails(write('lea', forged));
+  });
+
   it('takes back their own last action only', async () => {
     const base = started();
     const room = after(base, turnOf(base, 'lea', 900));

@@ -29,9 +29,10 @@ type Props = {
   onBack: () => void;
   onTable: () => void;
   onNewGame: () => void;
+  onQuit?: () => void;
 };
 
-export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewGame }: Props) {
+export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewGame, onQuit }: Props) {
   const { state } = api;
   const [settings, setSettings] = useState(false);
   const current = state.players[state.currentPlayerId];
@@ -99,7 +100,7 @@ export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewG
       </div>
 
       {settings && (
-        <SettingsSheet api={api} theme={theme} onTheme={onTheme} onNewGame={onNewGame}
+        <SettingsSheet api={api} theme={theme} onTheme={onTheme} onNewGame={onNewGame} onQuit={onQuit}
           onClose={() => setSettings(false)} />
       )}
     </main>

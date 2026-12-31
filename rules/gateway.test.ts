@@ -57,4 +57,20 @@ describe('rooms on Firebase', () => {
     await host.remove('K7QM');
     await host.remove('K7QM');
   });
+
+  it('gives one identity to two first sign-ins at once', async () => {
+    const twice = phone('twice');
+    const [a, b] = await Promise.all([twice.signIn(), twice.signIn()]);
+    expect(a).toBe(b);
+  });
+
+  it('takes in everyone who scans the code at the same moment', async () => {
+    const host = phone('host-many');
+    const hostId = await host.signIn();
+    await host.create('MANY', newRoom(hostId, 'Tom', { target: 5000, opening: 750 }));
+    const guests = ['a', 'b', 'c', 'd', 'e'].map((n) => ({ n, gateway: phone(`guest-${n}`) }));
+    const ids = await Promise.all(guests.map((g) => g.gateway.signIn()));
+    const outcomes = await Promise.all(guests.map((g, i) => g.gateway.transact('MANY', join(ids[i], g.n))));
+    expect(outcomes).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+  });
 });

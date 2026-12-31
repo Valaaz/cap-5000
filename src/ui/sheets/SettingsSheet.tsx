@@ -20,9 +20,12 @@ type Props = {
   onTheme: (theme: ThemePref) => void;
   onNewGame: () => void;
   onClose: () => void;
+  /** A player of a shared game may leave at any time. */
+  onQuit?: () => void;
 };
 
-export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props) {
+export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose, onQuit }: Props) {
+  const [quitting, setQuitting] = useState(false);
   const [name, setName] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
   const { state } = api;
@@ -31,6 +34,9 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
   const taken = active.some((p) => normalizeName(p.name) === normalizeName(name));
   const canAdd = !!name.trim() && !full && !taken;
   const refusal = full ? t('errorTooMany') : taken ? t('errorDuplicate') : null;
+
+  if (quitting && onQuit)
+    return <ConfirmSheet title={t('quitAsPlayer')} onClose={() => setQuitting(false)} onConfirm={onQuit} />;
 
   if (removing)
     return (
@@ -79,7 +85,8 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
         </>
       )}
 
-      {!api.me && <Button variant="danger" onClick={onNewGame}>{t('abandon')}</Button>}
+      {!api.me && api.rights.managePlayers && <Button variant="danger" onClick={onNewGame}>{t('abandon')}</Button>}
+      {onQuit && <Button variant="danger" onClick={() => setQuitting(true)}>{t('quit')}</Button>}
     </Sheet>
   );
 }

@@ -146,6 +146,6 @@ export const newCode = (random: () => number = Math.random) =>
 
 /** A typed code, or what the QR code holds. */
 export function parseCode(text: string): string | null {
-  const code = text.trim().toUpperCase().replace(/^CAP5000:/, '');
+  const code = text.replace(/\s/g, '').toUpperCase().replace(/^CAP5000:/, '');
   return CODE.test(code) ? code : null;
 }

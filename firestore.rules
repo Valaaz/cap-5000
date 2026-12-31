@@ -72,6 +72,7 @@ service cloud.firestore {
         let old = before().game.actions;
         let actions = next().game.actions;
         return isMember() && before().status == 'playing'
+          && !('corrections' in before().game)
           && changed().hasOnly(['game', 'undone'])
           && next().undone.diff(before().undone).affectedKeys().hasOnly([me()])
           && gameChanged().hasOnly(['actions', 'updatedAt'])

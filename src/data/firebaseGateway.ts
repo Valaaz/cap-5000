@@ -24,11 +24,15 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
   }
   const room = (roomCode: string) => doc(db, 'rooms', roomCode);
 
+  // Shared: two first sign-ins at once would make two identities.
+  let signing: Promise<string> | undefined;
+  const identify = async () => {
+    await auth.authStateReady();
+    return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid;
+  };
+
   return {
-    async signIn() {
-      await auth.authStateReady();
-      return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid;
-    },
+    signIn: () => (signing ??= identify().catch((error) => { signing = undefined; throw error; })),
 
     create: (roomCode, fresh) =>
       runTransaction(db, async (transaction) => {
@@ -60,8 +64,8 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
 
     async transact(roomCode, change) {
       if (!connected()) return 'offline';
-      try {
-        return await runTransaction(db, async (transaction) => {
+      const attempt = () =>
+        runTransaction(db, async (transaction) => {
           const snapshot = await transaction.get(room(roomCode));
           if (!snapshot.exists()) return 'closed';
           const current = fromStored(snapshot.data());
@@ -70,8 +74,16 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
           if (next !== current) transaction.set(room(roomCode), toStored(next) as object);
           return 'ok';
         });
-      } catch (error) {
-        return code(error) === 'permission-denied' ? 'notAllowed' : 'offline';
+      // When someone else writes between our read and our write, the rules compare with their
+      // version and refuse, which Firestore does not retry: read again and reapply the change.
+      for (let tries = 1; ; tries++) {
+        try {
+          return await attempt();
+        } catch (error) {
+          if (code(error) !== 'permission-denied') return 'offline';
+          if (tries === 8) return 'notAllowed';
+          await new Promise((done) => setTimeout(done, Math.random() * 100 * tries));
+        }
       }
     },
 

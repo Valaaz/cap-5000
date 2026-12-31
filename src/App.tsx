@@ -11,11 +11,11 @@ import type { Settings } from './domain/types';
 import styles from './App.module.css';
 import { t, type MessageKey } from './i18n';
 import { useBackClose } from './state/useBackClose';
-import { useGame } from './state/useGame';
+import { useGame, type GameApi } from './state/useGame';
 import { useStore } from './state/useStore';
 import { pastGames } from './state/pastGames';
 import { usePendingUpdate } from './state/update';
-import { useRoom } from './state/useRoom';
+import { NONE, useRoom } from './state/useRoom';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HistoryScreen } from './ui/screens/HistoryScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
@@ -34,6 +34,8 @@ import { useTheme } from './ui/theme/useTheme';
 type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 'past' | 'share' | 'join' | 'room';
 
 const ROOM_LIFETIME = 30 * 24 * 3_600_000;
+
+const noop = () => {};
 
 const JOIN_PROBLEMS: Record<Refused | 'offline', MessageKey> = {
   closed: 'joinClosed', started: 'joinStarted', duplicate: 'joinDuplicate', full: 'joinFull',
@@ -60,8 +62,16 @@ export function App({ gateway }: { gateway?: Gateway }) {
   // Every game shown by the room is remembered, to end up in the past games.
   const { room } = shared;
   const inRoom = !!store.room && !!gateway;
+  // Until the room answers, the last game seen there is shown, read only.
+  const seen = store.room?.seen;
+  const offlineApi: GameApi | null = inRoom && room === undefined && seen?.actions.length
+    ? {
+        game: seen, state: replay(seen), rights: NONE,
+        addTurn: noop, reset: noop, addPlayer: noop, removePlayer: noop, correct: noop, undo: noop,
+      }
+    : null;
   // In a room there is no local game, and conversely.
-  const api = inRoom ? shared.api : local;
+  const api = inRoom ? shared.api ?? offlineApi : local;
   const gameScreen = inRoom ? 'room' : 'game';
   useEffect(() => {
     if (room) seeGame(room.game, room.status === 'closed');
@@ -84,7 +94,10 @@ export function App({ gateway }: { gateway?: Gateway }) {
   useBackClose(screen === 'table', () => setScreen('leaderboard'));
 
   const roomWarning = !inRoom || screen === 'home' ? null
-    : !shared.online ? t('offline') : shared.problem === 'notAllowed' ? t('notAllowed') : null;
+    : offlineApi ? t('lastSeen')
+    : shared.problem === 'offline' ? t('notSent')
+    : !shared.online ? t('offline')
+    : shared.problem === 'notAllowed' ? t('notAllowed') : null;
   const warning = saveFailed ? t('saveFailed') : corrupted ? t('corrupted') : roomWarning;
 
   /** The host leaving closes the room for everyone, a player only gives up their seat. */
@@ -153,6 +166,9 @@ export function App({ gateway }: { gateway?: Gateway }) {
   function renderRoom() {
     const { uid } = shared;
     const code = store.room?.code;
+    if (offlineApi)
+      return <GameScreen api={offlineApi} onHome={() => setScreen('home')}
+        onLeaderboard={() => setScreen('leaderboard')} onNewGame={nextGame} />;
     if (!code || room === undefined || !uid) return <RoomNotice text={t('connecting')} onLeave={() => setScreen('home')} />;
     if (room === null || room.status === 'closed') return <RoomNotice text={t('roomOver')} onLeave={quitToHome} />;
     if (!seatOf(room, uid)) return <RoomNotice text={t('removedByHost')} onLeave={quitToHome} />;
@@ -175,17 +191,25 @@ export function App({ gateway }: { gateway?: Gateway }) {
   function renderScreen() {
     const inGame = screen === 'leaderboard' || screen === 'table';
     // The room may leave the game while its leaderboard or table is open.
-    if (screen === 'room' || (inRoom && inGame && room?.status !== 'playing')) return renderRoom();
+    if (screen === 'room' || (inRoom && (screen === 'game' || (inGame && !offlineApi && room?.status !== 'playing'))))
+      return renderRoom();
     if (screen === 'share')
       return <ShareScreen message={message} onBack={() => setScreen('home')}
         onCreate={(name) => replacingGame(() => void share(name))} />;
     if (screen === 'join')
-      return <JoinScreen message={message} onBack={() => setScreen('home')} onJoin={(code, name) => void enter(code, name)} />;
+      return <JoinScreen message={message} onBack={() => setScreen('home')}
+        onJoin={(typed, name) => {
+          const go = () => void enter(typed, name);
+          const code = parseCode(typed);
+          // Coming back to the same room ends nothing.
+          if (code && code !== store.room?.code) replacingGame(go);
+          else go();
+        }} />;
     if (screen === 'setup')
       return (
         <SetupScreen
           initialNames={api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
-          onResume={api ? () => setScreen('game') : undefined}
+          onResume={api ? () => setScreen(gameScreen) : undefined}
           onStart={(names, settings) => replacingGame(() => start(names, settings))}
         />
       );
@@ -200,7 +224,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (!api || screen === 'home')
       return (
         <HomeScreen
-          onResume={store.room && gateway ? () => setScreen('room') : api ? () => setScreen('game') : undefined}
+          onResume={inRoom ? () => { if (!shared.uid) shared.retry(); setScreen('room'); }
+            : api ? () => setScreen('game') : undefined}
           onShare={gateway ? () => setScreen('share') : undefined}
           onJoin={gateway ? () => setScreen('join') : undefined}
           onNewGame={() => setScreen('setup')}
@@ -211,7 +236,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
       return (
         <LeaderboardScreen api={api} theme={store.prefs.theme} onTheme={(theme) => setPrefs({ theme })}
           onBack={() => setScreen(gameScreen)} onTable={() => setScreen('table')}
-          onNewGame={inRoom ? nextGame : () => setScreen('setup')} />
+          onNewGame={inRoom ? nextGame : () => setScreen('setup')}
+          onQuit={inRoom && api.me ? quitToHome : undefined} />
       );
     if (screen === 'table') return <TableScreen api={api} onBack={() => setScreen('leaderboard')} />;
     return <GameScreen api={api} onHome={() => setScreen('home')} onLeaderboard={() => setScreen('leaderboard')} onNewGame={() => setScreen('setup')} />;
@@ -220,6 +246,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
   return (
     <>
       {warning && <p role="alert" className={styles.warning}>{warning}</p>}
+      {shared.writing && screen !== 'home' && <p role="status" className={styles.sending}>{t('sending')}</p>}
       {renderScreen()}
       {replacing && (
         <ConfirmSheet title={t('replaceGame')} onClose={() => setReplacing(null)}

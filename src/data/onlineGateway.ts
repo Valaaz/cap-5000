@@ -14,15 +14,18 @@ export function onlineGateway(env: ImportMetaEnv): Gateway | undefined {
   };
   let loaded: Promise<Gateway> | undefined;
   const load = () =>
-    (loaded ??= import('./firebaseGateway').then((m) =>
-      m.firebaseGateway(config, { emulator: env.VITE_FIREBASE_EMULATOR === '1' })));
+    (loaded ??= import('./firebaseGateway')
+      .then((m) => m.firebaseGateway(config, { emulator: env.VITE_FIREBASE_EMULATOR === '1' }))
+      // A download that failed for lack of network is tried again next time.
+      .catch((error) => { loaded = undefined; throw error; }));
   return {
     signIn: async () => (await load()).signIn(),
     create: async (code, room) => (await load()).create(code, room),
     watch(code, onRoom) {
       let stop: (() => void) | undefined;
       let left = false;
-      void load().then((gateway) => { if (!left) stop = gateway.watch(code, onRoom); });
+      // A failed load shows as a failed sign-in first.
+      void load().then((gateway) => { if (!left) stop = gateway.watch(code, onRoom); }, () => {});
       return () => {
         left = true;
         stop?.();

@@ -31,11 +31,17 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [winnerSeen, setWinnerSeen] = useState(false);
 
-  // Any new or undone action hands the screen back to whoever's turn it is.
+  const [dropped, setDropped] = useState(false);
+
+  // Any new or undone action hands the screen back to whoever's turn it is. A panel opened before
+  // was about another turn: another phone moved the game, so it closes without writing.
+  const lastMove = `${game.actions.length}:${game.actions.at(-1)?.id}`;
   useEffect(() => {
     setViewed(null);
     setWinnerSeen(false);
-  }, [game.actions.length]);
+    setDropped(!!sheet && sheet !== 'view');
+    setSheet(null);
+  }, [lastMove]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the game moves
 
   // A player always looks at their own figures, whoever is playing.
   const id = me ?? (viewed && !state.players[viewed]?.removed ? viewed : (state.winnerId ?? state.currentPlayerId));
@@ -76,6 +82,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       </TopBar>
 
       <ZombieBanner state={state} target={game.settings.target} />
+      {dropped && !sheet && <p role="status" className={styles.banner}>{t('movedOn')}</p>}
       {removed && <p className={styles.banner}>{t('removedByHost')}</p>}
       {me && !removed && !over && (
         <p className={`${styles.banner} ${state.currentPlayerId === me ? styles.mine : ''}`}>
@@ -171,7 +178,8 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         </ConfirmSheet>
       )}
       {over && !winnerSeen && !sheet && (
-        <WinnerSheet name={name(state.winnerId!)} onNewGame={me ? undefined : onNewGame} onUndo={me ? undefined : askUndo}
+        <WinnerSheet name={name(state.winnerId!)} onNewGame={!me && rights.managePlayers ? onNewGame : undefined}
+          onUndo={!me && rights.undo ? askUndo : undefined}
           onClose={() => setWinnerSeen(true)} />
       )}
     </main>

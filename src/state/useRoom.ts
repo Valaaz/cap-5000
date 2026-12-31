@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Gateway, Outcome } from '../data/gateway';
 import { act, hostEdit, seatOf, undo, type Change, type Room } from '../data/room';
 import { applyCorrection } from '../domain/edit';
@@ -7,7 +7,7 @@ import { rights } from '../domain/rights';
 import type { Game, NewAction } from '../domain/types';
 import { justRecorded, type GameApi } from './useGame';
 
-const NONE = { record: false, reset: false, undo: false, correct: false, managePlayers: false };
+export const NONE = { record: false, reset: false, undo: false, correct: false, managePlayers: false };
 
 /** Refused when the game moved on since the screen that asks was drawn. */
 const fromScreen = (seen: Game, change: Change): Change => (room) =>
@@ -22,6 +22,17 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
   const [seen, setSeen] = useState<{ code: string; room: Room | null; online: boolean } | null>(null);
   const [problem, setProblem] = useState<Outcome | null>(null);
 
+  const [writing, setWriting] = useState(0);
+  const inFlight = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [attempt, setAttempt] = useState(0);
+  // A sign-in that failed for lack of network is tried again when it comes back, or on demand.
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  useEffect(() => {
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [retry]);
+
   useEffect(() => {
     if (!gateway || !code) return;
     let stop: (() => void) | undefined;
@@ -29,23 +40,33 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
     gateway.signIn().then((id) => {
       if (left) return;
       setUid(id);
+      setProblem(null);
       stop = gateway.watch(code, (room, online) => setSeen({ code, room, online }));
     }, () => { if (!left) setProblem('offline'); });
     return () => {
       left = true;
       stop?.();
     };
-  }, [gateway, code]);
+  }, [gateway, code, attempt]);
 
   const current = seen?.code === code ? seen : null;
   const room = current?.room;
   const online = current?.online ?? true;
 
-  const run = useCallback(async (change: Change): Promise<Outcome> => {
-    if (!gateway || !code) return 'offline';
-    const outcome = await gateway.transact(code, change).catch(() => 'offline' as const);
-    setProblem(outcome === 'ok' ? null : outcome);
-    return outcome;
+  // Writes of this phone go one after the other: two at once could land in the wrong order.
+  const run = useCallback((change: Change): Promise<Outcome> => {
+    if (!gateway || !code) return Promise.resolve('offline');
+    setWriting(++inFlight.current);
+    setProblem(null);
+    const send = () => gateway.transact(code, change).catch(() => 'offline' as const);
+    // Nothing waiting: start at once.
+    const sent = (inFlight.current === 1 ? send() : queue.current.then(send)).then((outcome) => {
+      setWriting(--inFlight.current);
+      setProblem(outcome === 'ok' ? null : outcome);
+      return outcome;
+    });
+    queue.current = sent;
+    return sent;
   }, [gateway, code]);
 
   const api = useMemo((): GameApi | null => {
@@ -55,7 +76,8 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
     const { game } = room;
     const state = replay(game);
     const mine = seat.role === 'host' ? 'host' : seat.playerId;
-    const play = (change: Change) => void run(fromScreen(game, change));
+    // A tap during a write is a second tap: the screen does not show the first one yet.
+    const play = (change: Change) => { if (!inFlight.current) void run(fromScreen(game, change)); };
     const record = (action: NewAction) => {
       // A second tap on the same button, before the first one shows.
       if (justRecorded(game) && game.actions.at(-1)?.author === mine) return;
@@ -75,5 +97,5 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
     };
   }, [room, uid, online, run]);
 
-  return { room, uid, online, problem, api, run };
+  return { room, uid, online, problem, writing: writing > 0, api, run, retry };
 }
