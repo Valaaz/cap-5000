@@ -16,7 +16,9 @@ describe('App', () => {
   it('keeps the game across a reload', async () => {
     seed();
     renderApp();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Tour perdu' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Tour perdu' }));
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
     cleanup();
     renderApp();
     expect(screen.getByRole('button', { name: 'Au tour de Paul' })).toBeInTheDocument();

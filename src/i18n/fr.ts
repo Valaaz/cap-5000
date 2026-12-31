@@ -46,6 +46,7 @@ export const fr = {
   nooneBehind: 'Personne derrière toi',
   noteScore: 'Noter les points',
   lostTurn: 'Tour perdu',
+  confirmLost: 'Tour perdu pour {name} ?',
   resetToZero: 'Mettre à 0',
   undo: 'Annuler',
   zombie: 'Manche zombie.',

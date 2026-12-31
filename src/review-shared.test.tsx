@@ -71,6 +71,10 @@ function held() {
   return { wrap, waiting, hold: () => { holding = true; } };
 }
 
+const loseTurn = async (user: User) => {
+  await user.click(button('Tour perdu'));
+  await user.click(button('Valider'));
+};
 const openScore = async (user: User, points: string) => {
   await user.click(button('Noter les points'));
   await user.type(within(dialog()).getByRole('textbox'), points);
@@ -96,10 +100,10 @@ describe('a slow or failed write', () => {
     const { user, hostPlays, read } = await asPlayer(slow.wrap);
     await hostPlays(800);
     slow.hold();
-    await user.click(button('Tour perdu'));
+    await loseTurn(user);
     expect(screen.getByRole('status')).toHaveTextContent('Envoi');
     await sleep();
-    await user.click(button('Tour perdu'));
+    await loseTurn(user);
     await act(() => slow.waiting[0]());
     await tick();
     expect(slow.waiting).toHaveLength(1);
@@ -112,7 +116,7 @@ describe('a slow or failed write', () => {
     const { user, hostPlays } = await asPlayer(slow.wrap);
     await hostPlays(800);
     slow.hold();
-    await user.click(button('Tour perdu'));
+    await loseTurn(user);
     await act(() => slow.waiting[0]('offline'));
     expect(screen.getByRole('alert')).toHaveTextContent('rien n’a été noté');
   });

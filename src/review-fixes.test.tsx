@@ -96,7 +96,9 @@ it('still records turns when the phone clock moved back', async () => {
   current.actions[0].at = Date.now() + 3_600_000;
   seed(current);
   renderApp();
-  await userEvent.setup().click(button('Tour perdu'));
+  const user = userEvent.setup();
+  await user.click(button('Tour perdu'));
+  await user.click(button('Valider'));
   expect(JSON.parse(localStorage.getItem('cap5000')!).current.actions).toHaveLength(2);
 });
 

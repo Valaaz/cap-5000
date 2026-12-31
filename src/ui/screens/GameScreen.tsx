@@ -21,7 +21,7 @@ import styles from './GameScreen.module.css';
 // Past this many players the dots pile up: keep only me, my target and my threat.
 const TRACK_LIMIT = 6;
 
-type Sheet = 'score' | 'view' | 'reset' | 'undo' | { confirmReset: string } | null;
+type Sheet = 'score' | 'view' | 'reset' | 'undo' | 'lost' | { confirmReset: string } | null;
 
 type Props = { api: GameApi; onHome: () => void; onLeaderboard: () => void; onNewGame: () => void };
 
@@ -136,7 +136,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
             <>
               <Button variant="primary" onClick={() => setSheet('score')}>{t('noteScore')}</Button>
               <div className={styles.pair}>
-                <Button variant="warning" onClick={() => api.addTurn(me, 0)}>{t('lostTurn')}</Button>
+                <Button variant="warning" onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
                 <Button variant="danger" disabled={!active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
               </div>
             </>
@@ -147,7 +147,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         <div className={styles.actions}>
           <Button variant="primary" disabled={over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
           <div className={styles.row}>
-            <Button variant="warning" disabled={over || !rights.record} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
+            <Button variant="warning" disabled={over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
             <Button variant="danger" disabled={over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
             <Button disabled={!rights.undo} onClick={askUndo}>{t('undo')}</Button>
           </div>
@@ -157,6 +157,10 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       {sheet === 'score' && rights.record && (
         <ScoreSheet state={state} settings={game.settings} playerId={id} onClose={close}
           onConfirm={(points) => { api.addTurn(id, points); close(); }} />
+      )}
+      {sheet === 'lost' && rights.record && (
+        <ConfirmSheet title={t('confirmLost', { name: player.name })} onClose={close}
+          onConfirm={() => { api.addTurn(id, 0); close(); }} />
       )}
       {sheet === 'view' && (
         <PlayerPickerSheet title={t('whoToShow')} players={active} onClose={close}

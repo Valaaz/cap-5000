@@ -49,10 +49,14 @@ describe('GameScreen', () => {
     expect(saved().actions).toHaveLength(4);
   });
 
-  it('records one lost turn on double tap', async () => {
+  it('asks before a lost turn, then records it once', async () => {
     const user = open(example());
-    await user.dblClick(button('Tour perdu'));
+    await user.click(button('Tour perdu'));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Tour perdu pour Léa ?');
+    expect(saved().actions).toHaveLength(3);
+    await user.dblClick(button('Valider'));
     expect(saved().actions).toHaveLength(4);
+    expect(saved().actions.at(-1)).toMatchObject({ playerId: 'Léa', points: 0 });
   });
 
   it('asks which player to reset, then confirms', async () => {
