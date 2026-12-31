@@ -10,6 +10,9 @@ export type Action =
   | (Meta & { type: 'addPlayer'; playerId: PlayerId; name: string })
   | (Meta & { type: 'removePlayer'; playerId: PlayerId });
 
+/** An action not yet recorded: its id, date and author are set when it is. */
+export type NewAction = Action extends infer A ? (A extends Action ? Omit<A, 'id' | 'at' | 'author'> : never) : never;
+
 export type Settings = { target: number; opening: number };
 
 export type Game = {

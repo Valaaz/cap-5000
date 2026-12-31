@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { applyCorrection, undoLast } from '../domain/edit';
 import { replay } from '../domain/replay';
-import type { Action, Game, PlayerId } from '../domain/types';
+import type { Action, Game, NewAction, PlayerId } from '../domain/types';
 import { newId } from './useStore';
 
 // ponytail: the author is always the host until the shared mode gives players an identity.
@@ -20,8 +20,6 @@ export type GameApi = NonNullable<ReturnType<typeof useGame>>;
 export function useGame(game: Game | null, updateGame: (change: (game: Game) => Game) => void) {
   const state = useMemo(() => (game ? replay(game) : null), [game]);
   if (!game || !state) return null;
-
-  type NewAction = Action extends infer A ? (A extends Action ? Omit<A, 'id' | 'at' | 'author'> : never) : never;
 
   const append = (action: NewAction) =>
     updateGame((latest) =>
