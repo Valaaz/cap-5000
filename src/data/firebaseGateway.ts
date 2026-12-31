@@ -1,10 +1,11 @@
 import { getApps, initializeApp, type FirebaseOptions } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import {
-  connectFirestoreEmulator, deleteDoc, doc, getFirestore, onSnapshot, runTransaction,
+  connectFirestoreEmulator, deleteDoc, doc, getFirestore, initializeFirestore, onSnapshot, runTransaction,
 } from 'firebase/firestore';
 import type { Gateway } from './gateway';
 import { fromStored, toStored, type Room } from './room';
+import { transport } from './webkit';
 
 type Options = { emulator?: boolean; name?: string };
 
@@ -16,7 +17,8 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
   const known = getApps().find((app) => app.name === name);
   const app = known ?? initializeApp(config, name);
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  // Settings can only be given once, before the first use. Node, where this is tested, has no browser.
+  const db = known ? getFirestore(app) : initializeFirestore(app, transport(globalThis.navigator?.userAgent ?? ''));
   if (emulator && !known) {
     const host = typeof location === 'undefined' ? '127.0.0.1' : location.hostname;
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
