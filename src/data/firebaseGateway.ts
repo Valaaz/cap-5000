@@ -43,21 +43,39 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
         return true;
       }),
 
-    watch(roomCode, onRoom) {
+    watch(roomCode, onRoom, onError) {
       let latest: Room | null | undefined;
       let cached = true;
+      let stop = () => {};
+      let again: ReturnType<typeof setTimeout> | undefined;
+      let wait = 1_000;
+      let stopped = false;
       const emit = () => { if (latest !== undefined) onRoom(latest, connected() && !cached); };
-      const stop = onSnapshot(room(roomCode), { includeMetadataChanges: true }, (snapshot) => {
-        cached = snapshot.metadata.fromCache;
-        // "Not there", said by an empty cache, means nothing.
-        if (snapshot.exists()) latest = fromStored(snapshot.data());
-        else if (!cached) latest = null;
-        emit();
-      }, () => { cached = true; emit(); });
+      // Firestore drops a listener that failed for good: a new one is needed.
+      const listen = () => {
+        stop = onSnapshot(room(roomCode), { includeMetadataChanges: true }, (snapshot) => {
+          wait = 1_000;
+          cached = snapshot.metadata.fromCache;
+          // "Not there", said by an empty cache, means nothing.
+          if (snapshot.exists()) latest = fromStored(snapshot.data());
+          else if (!cached) latest = null;
+          emit();
+        }, (error) => {
+          cached = true;
+          emit();
+          if (stopped) return;
+          onError?.(error);
+          again = setTimeout(listen, wait);
+          wait = Math.min(wait * 2, 30_000);
+        });
+      };
+      listen();
       const target = typeof window === 'undefined' ? null : window;
       target?.addEventListener('online', emit);
       target?.addEventListener('offline', emit);
       return () => {
+        stopped = true;
+        clearTimeout(again);
         stop();
         target?.removeEventListener('online', emit);
         target?.removeEventListener('offline', emit);

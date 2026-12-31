@@ -103,7 +103,7 @@ describe('a slow or failed write', () => {
     await loseTurn(user);
     expect(screen.getByRole('status')).toHaveTextContent('Envoi');
     await sleep();
-    await loseTurn(user);
+    expect(button('Tour perdu')).toBeDisabled();
     await act(() => slow.waiting[0]());
     await tick();
     expect(slow.waiting).toHaveLength(1);

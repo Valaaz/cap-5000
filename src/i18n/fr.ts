@@ -185,6 +185,7 @@ export const fr = {
   sharedOffline: 'Pas de réseau : le mode partagé est indisponible.',
   failed: 'Connexion impossible ({code}).',
   sending: 'Envoi…',
+  slow: 'Le réseau ne répond pas : vérifie que c’est bien noté.',
   notSent: 'Pas de réseau : rien n’a été noté.',
   lastSeen: 'Connexion… Dernier état connu.',
   movedOn: 'La partie a avancé : ta saisie a été fermée sans rien noter.',

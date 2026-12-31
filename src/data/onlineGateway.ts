@@ -21,11 +21,11 @@ export function onlineGateway(env: ImportMetaEnv): Gateway | undefined {
   return {
     signIn: async () => (await load()).signIn(),
     create: async (code, room) => (await load()).create(code, room),
-    watch(code, onRoom) {
+    watch(code, onRoom, onError) {
       let stop: (() => void) | undefined;
       let left = false;
       // A failed load shows as a failed sign-in first.
-      void load().then((gateway) => { if (!left) stop = gateway.watch(code, onRoom); }, () => {});
+      void load().then((gateway) => { if (!left) stop = gateway.watch(code, onRoom, onError); }, () => {});
       return () => {
         left = true;
         stop?.();

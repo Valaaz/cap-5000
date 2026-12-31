@@ -140,30 +140,30 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         <div className={styles.actions}>
           {rights.record ? (
             <>
-              <Button variant="primary" onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+              <Button variant="primary" disabled={api.writing} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
               <div className={styles.pair}>
-                <Button variant="warning" onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
-                <Button variant="danger" disabled={!active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+                <Button variant="warning" disabled={api.writing} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
+                <Button variant="danger" disabled={api.writing || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
               </div>
             </>
           ) : !over && !removed && <p className={styles.wait}>{t('buttonsLater')}</p>}
-          {rights.undo && <Button onClick={askUndo}>{t('undoMine', { points: lastPoints })}</Button>}
+          {rights.undo && <Button disabled={api.writing} onClick={askUndo}>{t('undoMine', { points: lastPoints })}</Button>}
         </div>
       ) : (
         <div className={styles.actions}>
           {enters ? (
-            <Button variant="primary" disabled={over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+            <Button variant="primary" disabled={api.writing || over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
           ) : !over && !api.entersFor!(state.currentPlayerId) && (
             <p className={styles.wait}>{t('isNoting', { name: name(state.currentPlayerId) })}</p>
           )}
           <div className={!enters ? styles.actions : undoShown ? styles.row : styles.pair}>
             {enters && (
               <>
-                <Button variant="warning" disabled={over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
-                <Button variant="danger" disabled={over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+                <Button variant="warning" disabled={api.writing || over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
+                <Button variant="danger" disabled={api.writing || over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
               </>
             )}
-            {undoShown && <Button disabled={!rights.undo} onClick={askUndo}>{t('undo')}</Button>}
+            {undoShown && <Button disabled={api.writing || !rights.undo} onClick={askUndo}>{t('undo')}</Button>}
           </div>
         </div>
       )}

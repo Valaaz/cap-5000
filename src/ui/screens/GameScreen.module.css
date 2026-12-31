@@ -32,5 +32,15 @@
 /* The smallest phones (320 × 568). */
 @media (max-height: 600px) {
   .screen { gap: 6px; }
-  .total { font-size: 54px; }
+  .total { font-size: 46px; }
+  /* A player in a shared game has one more line at the top. */
+  .banner { padding: 4px; font-size: 17px; }
+  .turnNumber { font-size: 18px; }
+  .fact { min-height: 50px; }
+  .actions button { min-height: 44px; }
+  .wait { min-height: 40px; }
+  .who:disabled { min-height: 32px; }
+  /* A red line at the top takes the place of the turn number. */
+  .screen:has(> .alert) .turnNumber { display: none; }
+  .screen:has(> .alert) { gap: 5px; }
 }

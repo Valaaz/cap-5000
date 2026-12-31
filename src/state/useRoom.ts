@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { answered } from '../data/answered';
 import type { Gateway, Outcome } from '../data/gateway';
 import { act, hostEdit, seatOf, undo, type Change, type Room } from '../data/room';
 import { applyCorrection } from '../domain/edit';
@@ -22,7 +23,10 @@ const fromScreen = (seen: Game, change: Change): Change => (room) =>
 export function useRoom(gateway: Gateway | null, code: string | null) {
   const [uid, setUid] = useState<string | null>(null);
   const [seen, setSeen] = useState<{ code: string; room: Room | null; online: boolean } | null>(null);
-  const [problem, setProblem] = useState<Outcome | null>(null);
+  // 'slow': no answer yet to a write, which may still go through.
+  const [problem, setProblem] = useState<Outcome | 'slow' | null>(null);
+  // Why the room stopped coming.
+  const [failed, setFailed] = useState<unknown>(null);
 
   const [writing, setWriting] = useState(0);
   const inFlight = useRef(0);
@@ -43,11 +47,15 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
       if (left) return;
       setUid(id);
       setProblem(null);
-      stop = gateway.watch(code, (room, online) => setSeen({ code, room, online }));
+      stop = gateway.watch(code, (room, online) => {
+        if (online) setFailed(null);
+        setSeen({ code, room, online });
+      }, setFailed);
     }, () => { if (!left) setProblem('offline'); });
     return () => {
       left = true;
       stop?.();
+      setFailed(null);
     };
   }, [gateway, code, attempt]);
 
@@ -67,11 +75,15 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
     if (!gateway || !code) return Promise.resolve('offline');
     setWriting(++inFlight.current);
     setProblem(null);
-    const send = () => gateway.transact(code, change).catch(() => 'offline' as const);
+    let slow = false;
+    const send = () => answered(gateway.transact(code, change)).catch((error) => {
+      slow = !(error as { code?: string }).code;
+      return 'offline' as const;
+    });
     // Nothing waiting: start at once.
     const sent = (inFlight.current === 1 ? send() : queue.current.then(send)).then((outcome) => {
       setWriting(--inFlight.current);
-      setProblem(outcome === 'ok' ? null : outcome);
+      setProblem(slow ? 'slow' : outcome === 'ok' ? null : outcome);
       return outcome;
     });
     queue.current = sent;
@@ -95,6 +107,8 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
     return {
       game,
       state,
+      // A tap made now would be ignored: the buttons say so.
+      writing: writing > 0,
       rights: online && room.status === 'playing' ? rights(game, state, seat, room.undone) : NONE,
       me: seat.role === 'player' ? seat.playerId : undefined,
       self: room.members[uid],
@@ -109,7 +123,7 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
       correct: (change) => play(hostEdit(uid, (g) => applyCorrection(g, change))),
       undo: () => play(undo(uid)),
     };
-  }, [room, uid, online, run]);
+  }, [room, uid, online, writing, run]);
 
-  return { room, uid, online, problem, writing: writing > 0, api, run, retry };
+  return { room, uid, online, problem, failed, writing: writing > 0, api, run, retry };
 }

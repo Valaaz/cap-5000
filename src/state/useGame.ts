@@ -21,6 +21,8 @@ export type GameApi = {
   game: Game;
   state: GameState;
   rights: Rights;
+  /** A write of this phone is waiting for its answer. */
+  writing?: boolean;
   /** The player holding the phone, when it is not the host's. */
   /** The host of a shared game: whether this phone notes for this player now. Absent otherwise. */
   entersFor?: (playerId: string) => boolean;

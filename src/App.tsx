@@ -3,6 +3,7 @@ import '@fontsource/lilita-one';
 import './ui/theme/tokens.css';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { answered } from './data/answered';
 import { purge } from './data/retention';
 import type { Gateway } from './data/gateway';
 import { addGuest, backToLobby, close, hostEdit, join, launch, leave, newCode, newRoom, parseCode, seatOf, type Refused } from './data/room';
@@ -37,19 +38,6 @@ type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 
 const ROOM_LIFETIME = 30 * 24 * 3_600_000;
 
 const noop = () => {};
-
-// A network that is there but leads nowhere never answers: give up and say so.
-const ANSWER_TIME = 10_000;
-/** `late` gets the answer that comes after giving up, to undo what it did. */
-const answered = <T,>(asked: Promise<T>, late: (value: T) => void = noop) =>
-  new Promise<T>((resolve, reject) => {
-    let gaveUp = false;
-    const timer = setTimeout(() => { gaveUp = true; reject({}); }, ANSWER_TIME);
-    asked.then(
-      (value) => { clearTimeout(timer); if (gaveUp) late(value); else resolve(value); },
-      (error) => { clearTimeout(timer); reject(error); },
-    );
-  });
 
 /** A missing network, or the code of what else went wrong, to be able to fix it. */
 const failure = (error: unknown) => {
@@ -133,7 +121,9 @@ export function App({ gateway }: { gateway?: Gateway }) {
   useBackClose(screen === 'table', () => setScreen('leaderboard'), 3);
 
   const roomWarning = !inRoom || screen === 'home' ? null
+    : shared.failed ? failure(shared.failed)
     : offlineApi ? t('lastSeen')
+    : shared.problem === 'slow' ? t('slow')
     : shared.problem === 'offline' ? t('notSent')
     : !shared.online ? t('offline')
     : shared.problem === 'notAllowed' || shared.problem === 'duplicate' || shared.problem === 'full'
@@ -244,7 +234,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (offlineApi)
       return <GameScreen api={offlineApi} onHome={() => setScreen('home')}
         onLeaderboard={() => setScreen('leaderboard')} onNewGame={nextGame} />;
-    if (!code || room === undefined || !uid) return <RoomNotice text={t(networked ? 'connecting' : 'offline')} onLeave={() => setScreen('home')} />;
+    if (!code || room === undefined || !uid) return <RoomNotice text={shared.failed ? failure(shared.failed) : t(networked ? 'connecting' : 'offline')} onLeave={() => setScreen('home')} />;
     if (room === null || room.status === 'closed') return <RoomNotice text={t('roomOver')} onLeave={quitToHome} />;
     if (!seatOf(room, uid)) return <RoomNotice text={t('removedByHost')} onLeave={quitToHome} />;
     if (room.status === 'lobby')
