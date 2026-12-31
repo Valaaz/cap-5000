@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { memoryServer } from './data/memoryGateway';
 import { emptyStore, saveStore } from './data/storage';
 import { applyCorrection, editTurn } from './domain/edit';
 import { game } from './domain/test-helpers';
@@ -148,5 +149,37 @@ describe('the home button', () => {
     await user.click(button('Accueil'));
     expect(button('Nouvelle partie')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('input limits', () => {
+  it('keeps four characters in the room code, spaces aside', async () => {
+    render(<App gateway={memoryServer().phone('me')} />);
+    const user = userEvent.setup();
+    await user.click(button('Rejoindre une partie'));
+    const code = screen.getByRole('textbox', { name: 'Code de la partie' });
+    await user.type(code, 'k7 qmzz');
+    expect((code as HTMLInputElement).value.toUpperCase()).toBe('K7QM');
+  });
+
+  it.each(['500', '0'])('does not validate %s for a player who has not opened', async (typed) => {
+    seed(game(['Léa', 'Paul']));
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(button('Noter les points'));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByRole('textbox'), typed);
+    expect(dialog.getByRole('button', { name: 'Valider' })).toBeDisabled();
+    expect(dialog.getByRole('status')).toHaveTextContent('Il faut au moins 750 pour ouvrir');
+  });
+
+  it('validates less than the opening score once the player has opened', async () => {
+    seed(game(['Léa', 'Paul'], ['Léa', 800], ['Paul', 0]));
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(button('Noter les points'));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByRole('textbox'), '100');
+    expect(dialog.getByRole('button', { name: 'Valider' })).toBeEnabled();
   });
 });

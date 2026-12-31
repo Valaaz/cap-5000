@@ -21,6 +21,8 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
   const points = Number(draft);
   const invalid = !!pointsError(points);
   const total = player.total + points;
+  // Not enough to open: that turn is noted with "Tour perdu".
+  const short = !player.opened && points < settings.opening;
   const reset = Object.values(state.players).filter(
     (p) => p.id !== playerId && !p.removed && points > 0 && p.total === total,
   );
@@ -29,7 +31,7 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
   let warning: string | null = null;
   if (invalid) warning = t('errorMultiple');
   else if (total > settings.target) warning = t('willExceed', { target: settings.target });
-  else if (!player.opened && points > 0 && points < settings.opening)
+  else if (draft && short)
     warning = t('willNotOpen', { value: settings.opening });
   else if (reset.length) warning = t('willReset', { value: total, names: reset.map((p) => p.name).join(', ') });
 
@@ -41,7 +43,7 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
         className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft && !invalid) onConfirm(points);
+          if (draft && !invalid && !short) onConfirm(points);
         }}
       >
         {/* inputMode none: the pad below replaces the phone keyboard, a computer keyboard still types. */}
@@ -51,7 +53,7 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
           {warning ?? t('newTotal', { value: total })}
         </div>
         <NumberPad onKey={(key) => change(draft + key)} onErase={() => setDraft(draft.slice(0, -1))} />
-        <Button type="submit" variant="primary" disabled={!draft || invalid}>{t('confirm')}</Button>
+        <Button type="submit" variant="primary" disabled={!draft || invalid || short}>{t('confirm')}</Button>
       </form>
     </Sheet>
   );

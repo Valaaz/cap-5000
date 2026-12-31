@@ -33,8 +33,8 @@ export function JoinScreen({ onJoin, onBack, message, offline, busy }: Props) {
       <form id="join" className={styles.field} onSubmit={submit}>
         <label className={styles.field}>
           {t('codeLabel')}
-          <input className={styles.code} value={code} maxLength={12} autoCapitalize="characters" autoComplete="off"
-            onChange={(e) => setCode(e.target.value)} />
+          <input className={styles.code} value={code} autoCapitalize="characters" autoComplete="off"
+            onChange={(e) => setCode(e.target.value.replace(/\s/g, '').slice(0, 4))} />
         </label>
         <label className={styles.field}>
           {t('yourName')}
