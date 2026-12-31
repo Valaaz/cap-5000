@@ -2,7 +2,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { act, join, launch, leave, newRoom, toStored, undo, hostEdit, type Change, type Room } from '../src/data/room';
+import { act, addGuest, backToLobby, close, join, launch, leave, newRoom, toStored, undo, hostEdit, type Change, type Room } from '../src/data/room';
 import { applyCorrection, editTurn } from '../src/domain/edit';
 
 let env: RulesTestEnvironment;
@@ -160,5 +160,94 @@ describe('a player during the game', () => {
     const room = started();
     await seed(room);
     await assertSucceeds(write('lea', after(room, leave('lea'))));
+  });
+});
+
+describe('what an anonymous user cannot store', () => {
+  const fresh = () => newRoom('host', 'Tom', { target: 5000, opening: 750 });
+  const forge = (change: (c: any) => void) => {
+    const copy = structuredClone(toStored(fresh())) as any;
+    change(copy);
+    return setDoc(ref('host'), copy);
+  };
+
+  it('a new room is a waiting room with its host, and nothing else', async () => {
+    await assertFails(setDoc(ref('host'), { hostId: 'host', junk: 'a'.repeat(1000) }));
+    await assertFails(forge((c) => { c.junk = 'x'; }));
+    await assertFails(forge((c) => { c.game.junk = 'x'; }));
+    await assertFails(forge((c) => { c.status = 'playing'; }));
+    await assertFails(forge((c) => { c.members.other = 'x'; }));
+    await assertFails(forge((c) => { c.game.players[0].name = 'a'.repeat(17); }));
+    await assertFails(forge((c) => { c.game.players[0].name = { not: 'a string' }; }));
+    await assertFails(forge((c) => { c.game.players[0].junk = 'x'; }));
+    await assertFails(forge((c) => { c.game.settings.target = 'loin'; }));
+    await assertFails(forge((c) => { c.game.actions = [{ type: 'turn' }]; }));
+    await assertFails(forge((c) => { c.undone = { a: 'b' }; }));
+    await assertSucceeds(forge(() => {}));
+  });
+
+  it('nobody joins with a broken name, or in the place of another phone', async () => {
+    const room = lobby();
+    await seed(room);
+    const joined = after(room, join('zoe', 'Zoé'));
+    const last = (c: Room) => c.game.players.at(-1) as any;
+    await assertFails(write('zoe', tamper(joined, (c) => { last(c).name = { not: 'a string' }; })));
+    await assertFails(write('zoe', tamper(joined, (c) => { last(c).name = 'a'.repeat(17); })));
+    await assertFails(write('zoe', tamper(joined, (c) => { last(c).junk = 'x'; })));
+    await assertFails(write('zoe', tamper(joined, (c) => { last(c).id = id(room, 'host'); c.members.zoe = id(room, 'host'); })));
+    await assertFails(write('zoe', tamper(joined, (c) => { (c.game as any).updatedAt = 'x'; })));
+    await assertSucceeds(write('zoe', joined));
+  });
+
+  it('a player’s turn holds points and nothing more', async () => {
+    const room = started();
+    await seed(room);
+    const played = after(room, turnOf(room, 'lea', 900));
+    const forged = (change: (a: any) => void) => write('lea', tamper(played, (c) => change(c.game.actions.at(-1))));
+    await assertFails(forged((a) => { a.points = 'beaucoup'; }));
+    await assertFails(forged((a) => { a.points = -50; }));
+    await assertFails(forged((a) => { a.points = 1_000_000; }));
+    await assertFails(forged((a) => { a.points = 75; }));
+    await assertFails(forged((a) => { a.junk = 'a'.repeat(1000); }));
+    await assertFails(forged((a) => { a.id = 'a'.repeat(100); }));
+    await assertSucceeds(write('lea', played));
+  });
+
+  it('the host cannot turn their room into a store', async () => {
+    const room = lobby();
+    await seed(room);
+    await assertFails(write('host', tamper(room, (c) => { (c as any).junk = 'x'; })));
+    await assertFails(write('host', tamper(room, (c) => { (c.game as any).junk = 'x'; })));
+    await assertFails(write('host', tamper(room, (c) => { (c as any).status = 'autre'; })));
+    await assertFails(write('host', tamper(room, (c) => {
+      c.game.players = Array.from({ length: 21 }, (_, i) => ({ id: `${i}`, name: `${i}` }));
+    })));
+  });
+});
+
+describe('what the app writes is all accepted', () => {
+  it('through a whole evening: guests, corrections, mid-game arrivals, next game, closing', async () => {
+    let room = newRoom('host', 'Tom', { target: 5000, opening: 750 });
+    await assertSucceeds(write('host', room));
+    const step = async (uid: string, change: Change) => {
+      room = after(room, change);
+      await assertSucceeds(write(uid, room));
+    };
+    await step('lea', join('lea', 'Léa'));
+    await step('host', addGuest('host', 'Invité sans tél'));
+    await step('host', launch());
+    await step('host', turnOf(room, 'host', 800));
+    await step('lea', turnOf(room, 'lea', 900));
+    await step('host', hostEdit('host', (g) => applyCorrection(g, (x) => editTurn(x, x.actions[0].id, { points: 850 }))));
+    await step('host', act('host', { type: 'addPlayer', playerId: crypto.randomUUID(), name: 'Tardif' }));
+    await step('host', act('host', { type: 'removePlayer', playerId: room.game.players[2].id }));
+    const late = (room.game.actions.at(-2) as { playerId: string }).playerId;
+    await step('host', act('host', { type: 'turn', playerId: late, points: 50 }));
+    await step('host', turnOf(room, 'host', 800));
+    await step('lea', act('lea', { type: 'reset', playerId: id(room, 'host') }));
+    await step('lea', undo('lea'));
+    await step('host', backToLobby());
+    await step('host', launch());
+    await step('host', close());
   });
 });

@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
 import { onlineGateway } from './data/onlineGateway';
 import { offerUpdate } from './state/update';
+import { Crash } from './ui/components/Crash';
 
 const updateSW = registerSW({
   immediate: true,
@@ -14,6 +15,8 @@ const gateway = onlineGateway(import.meta.env);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App gateway={gateway} />
+    <Crash>
+      <App gateway={gateway} />
+    </Crash>
   </StrictMode>,
 );

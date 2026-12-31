@@ -1,0 +1,2 @@
+.screen { composes: screen from '../screens/screen.module.css'; justify-content: center; }
+.problem { composes: problem from '../screens/screen.module.css'; }

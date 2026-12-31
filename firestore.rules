@@ -2,15 +2,47 @@ rules_version = '2';
 
 // Who may write what in a room. The turn order and the game rules are NOT checked here:
 // that would need a server. See the spec of the shared mode, section 7.
+// Rules cannot look inside every element of a list: they check the shape of the room and what
+// is added to it. Limiting how many rooms get created would take App Check.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
+    function isPlayer(player) {
+      return player.keys().hasOnly(['id', 'name']) && isText(player.id, 64) && isText(player.name, 16);
+    }
+    function isRoom(room) {
+      return room.keys().hasOnly(['hostId', 'status', 'createdAt', 'members', 'game', 'undone', 'phones'])
+        && room.status in ['lobby', 'playing', 'closed']
+        && room.createdAt is int
+        && room.members is map && room.members.size() <= 40
+        && room.undone is map && room.undone.size() <= 40
+        && room.get('phones', []) is list && room.get('phones', []).size() <= 40
+        && room.game.keys().hasOnly(['id', 'createdAt', 'updatedAt', 'settings', 'players', 'actions', 'corrections'])
+        && isText(room.game.id, 64)
+        && room.game.createdAt is int && room.game.updatedAt is int
+        && room.game.settings.keys().hasOnly(['target', 'opening'])
+        && room.game.settings.target is int && room.game.settings.opening is int
+        && room.game.players is list && room.game.players.size() <= 20
+        && room.game.actions is list && room.game.actions.size() <= 3000
+        && room.game.get('corrections', []).size() <= 3;
+    }
+    // A room opens as a waiting room holding its host, and nothing else.
+    function isNewRoom(room) {
+      return isRoom(room) && room.status == 'lobby'
+        && room.undone.size() == 0 && !('phones' in room) && !('corrections' in room.game)
+        && room.game.actions.size() == 0
+        && room.game.players.size() == 1 && isPlayer(room.game.players[0])
+        && room.members.size() == 1 && room.members[room.hostId] == room.game.players[0].id;
+    }
+
     match /rooms/{code} {
       // By its code only: no query can list the rooms.
       allow get: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.hostId == request.auth.uid
-        && code.matches('^[2-9A-HJ-NP-Z]{4}$');
+        && code.matches('^[2-9A-HJ-NP-Z]{4}$') && isNewRoom(request.resource.data);
       allow delete: if request.auth != null && resource.data.hostId == request.auth.uid;
-      allow update: if request.auth != null && (isHost() || joins() || leaves() || plays() || takesBack());
+      allow update: if request.auth != null && isRoom(request.resource.data)
+        && (isHost() || joins() || leaves() || plays() || takesBack());
 
       function before() { return resource.data; }
       function next() { return request.resource.data; }
@@ -34,6 +66,9 @@ service cloud.firestore {
           && gameChanged().hasOnly(['players', 'updatedAt'])
           && players.size() == old.size() + 1 && players.size() <= 20
           && (old.size() == 0 || players[0:old.size()] == old)
+          && isPlayer(players[old.size()])
+          // Not under the player of another phone: that would let them play in their place.
+          && !(players[old.size()].id in before().members.values())
           && players[old.size()].id == next().members[request.auth.uid];
       }
 
@@ -62,9 +97,16 @@ service cloud.firestore {
           && !('corrections' in next().game)
           && actions.size() == old.size() + 1
           && (old.size() == 0 || actions[0:old.size()] == old)
-          && actions[old.size()].author == me()
-          && (actions[old.size()].type == 'reset'
-            || (actions[old.size()].type == 'turn' && actions[old.size()].playerId == me()));
+          && ownAction(actions[old.size()]);
+      }
+      function ownAction(action) {
+        return action.author == me() && isText(action.id, 64) && action.at is int
+          && (action.type == 'reset'
+            ? action.keys().hasOnly(['type', 'playerId', 'id', 'at', 'author']) && isText(action.playerId, 64)
+            : action.type == 'turn' && action.playerId == me()
+              && action.keys().hasOnly(['type', 'playerId', 'points', 'id', 'at', 'author'])
+              && action.points is int && action.points >= 0 && action.points <= 99999
+              && action.points % 50 == 0);
       }
 
       // Takes their own last action back.
@@ -75,6 +117,7 @@ service cloud.firestore {
           && !('corrections' in before().game)
           && changed().hasOnly(['game', 'undone'])
           && next().undone.diff(before().undone).affectedKeys().hasOnly([me()])
+          && next().undone[me()] is int
           && gameChanged().hasOnly(['actions', 'updatedAt'])
           && old.size() > 0 && old[old.size() - 1].author == me()
           && actions.size() == old.size() - 1
