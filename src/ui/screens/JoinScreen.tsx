@@ -6,9 +6,10 @@ import { TopBar } from '../components/TopBar';
 import { ScanScreen } from './ScanScreen';
 import styles from './RoomForm.module.css';
 
-type Props = { onJoin: (code: string, name: string) => void; onBack: () => void; message?: string | null };
+type Props = { onJoin: (code: string, name: string) => void; onBack: () => void; message?: string | null;
+  offline?: boolean; busy?: boolean };
 
-export function JoinScreen({ onJoin, onBack, message }: Props) {
+export function JoinScreen({ onJoin, onBack, message, offline, busy }: Props) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -41,8 +42,10 @@ export function JoinScreen({ onJoin, onBack, message }: Props) {
         </label>
       </form>
       <div className={styles.footer}>
-        {message && <div role="status" className={styles.problem}>{message}</div>}
-        <Button variant="primary" type="submit" form="join" disabled={!code.trim() || !name.trim()}>{t('join')}</Button>
+        {(offline || message) && (
+          <div role="status" className={styles.problem}>{offline ? t('sharedOffline') : message}</div>
+        )}
+        <Button variant="primary" type="submit" form="join" disabled={!code.trim() || !name.trim() || offline || busy}>{t(busy ? 'connecting' : 'join')}</Button>
       </div>
     </main>
   );

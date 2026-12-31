@@ -182,6 +182,7 @@ export const fr = {
   joinFull: '20 joueurs maximum.',
   joinBlank: 'Il faut un pseudo.',
   offline: 'Pas de réseau.',
+  sharedOffline: 'Pas de réseau : le mode partagé est indisponible.',
   failed: 'Connexion impossible ({code}).',
   sending: 'Envoi…',
   notSent: 'Pas de réseau : rien n’a été noté.',

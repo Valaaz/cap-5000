@@ -2,3 +2,4 @@
 .title { text-align: center; font-size: clamp(40px, 14vw, 60px); }
 .menu { display: flex; flex-direction: column; gap: 14px; }
 .menu button { min-height: 68px; font-size: 22px; }
+.problem { composes: problem from './screen.module.css'; }

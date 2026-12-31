@@ -10,6 +10,7 @@ import { replay } from './domain/replay';
 import type { Settings } from './domain/types';
 import styles from './App.module.css';
 import { t, type MessageKey } from './i18n';
+import { useOnline } from './state/useOnline';
 import { useBackClose } from './state/useBackClose';
 import { useGame, type GameApi } from './state/useGame';
 import { useStore } from './state/useStore';
@@ -37,6 +38,19 @@ const ROOM_LIFETIME = 30 * 24 * 3_600_000;
 
 const noop = () => {};
 
+// A network that is there but leads nowhere never answers: give up and say so.
+const ANSWER_TIME = 10_000;
+/** `late` gets the answer that comes after giving up, to undo what it did. */
+const answered = <T,>(asked: Promise<T>, late: (value: T) => void = noop) =>
+  new Promise<T>((resolve, reject) => {
+    let gaveUp = false;
+    const timer = setTimeout(() => { gaveUp = true; reject({}); }, ANSWER_TIME);
+    asked.then(
+      (value) => { clearTimeout(timer); if (gaveUp) late(value); else resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+
 /** A missing network, or the code of what else went wrong, to be able to fix it. */
 const failure = (error: unknown) => {
   const { code } = error as { code?: string };
@@ -57,6 +71,11 @@ export function App({ gateway }: { gateway?: Gateway }) {
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => setMessage(null), [screen]);
+  const networked = useOnline();
+  // A room being created or joined.
+  const [busy, setBusy] = useState(false);
+  const codeNow = useRef(store.room?.code);
+  codeNow.current = store.room?.code;
   // Online rooms are not deleted by the server (that needs a paid plan): their creator does it.
   useEffect(() => {
     if (!gateway) return;
@@ -156,24 +175,33 @@ export function App({ gateway }: { gateway?: Gateway }) {
     setScreen('game');
   };
   const share = async (name: string) => {
+    setMessage(null);
+    setBusy(true);
     try {
-      const uid = await gateway!.signIn();
+      const uid = await answered(gateway!.signIn());
       const fresh = newRoom(uid, name, { target: 5000, opening: 750 });
+      const open = (code: string) => answered(gateway!.create(code, fresh), (made) => { if (made) sendQuit(code); });
       let code = newCode();
-      while (!(await gateway!.create(code, fresh))) code = newCode();
+      while (!(await open(code))) code = newCode();
       quitRoom();
       enterRoom(code, true);
       setScreen('room');
     } catch (error) {
       setMessage(failure(error));
+    } finally {
+      setBusy(false);
     }
   };
   const enter = async (typed: string, name: string) => {
     const code = parseCode(typed);
     if (!code) return setMessage(t('badCode'));
+    setMessage(null);
+    setBusy(true);
     try {
-      const uid = await gateway!.signIn();
-      const outcome = await gateway!.transact(code, join(uid, name));
+      const uid = await answered(gateway!.signIn());
+      const outcome = await answered(gateway!.transact(code, join(uid, name)), (late) => {
+        if (late === 'ok' && codeNow.current !== code) sendQuit(code);
+      });
       if (outcome !== 'ok') return setMessage(t(JOIN_PROBLEMS[outcome]));
       if (store.room?.code !== code) {
         quitRoom();
@@ -182,6 +210,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
       setScreen('room');
     } catch (error) {
       setMessage(failure(error));
+    } finally {
+      setBusy(false);
     }
   };
   const quitToHome = () => {
@@ -214,7 +244,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (offlineApi)
       return <GameScreen api={offlineApi} onHome={() => setScreen('home')}
         onLeaderboard={() => setScreen('leaderboard')} onNewGame={nextGame} />;
-    if (!code || room === undefined || !uid) return <RoomNotice text={t('connecting')} onLeave={() => setScreen('home')} />;
+    if (!code || room === undefined || !uid) return <RoomNotice text={t(networked ? 'connecting' : 'offline')} onLeave={() => setScreen('home')} />;
     if (room === null || room.status === 'closed') return <RoomNotice text={t('roomOver')} onLeave={quitToHome} />;
     if (!seatOf(room, uid)) return <RoomNotice text={t('removedByHost')} onLeave={quitToHome} />;
     if (room.status === 'lobby')
@@ -240,10 +270,10 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (screen === 'room' || (inRoom && (screen === 'game' || (inGame && !offlineApi && room?.status !== 'playing'))))
       return renderRoom();
     if (screen === 'share')
-      return <ShareScreen message={message} onBack={() => setScreen('home')}
+      return <ShareScreen message={message} offline={!networked} busy={busy} onBack={() => setScreen('home')}
         onCreate={(name) => replacingGame(() => void share(name))} />;
     if (screen === 'join')
-      return <JoinScreen message={message} onBack={() => setScreen('home')}
+      return <JoinScreen message={message} offline={!networked} busy={busy} onBack={() => setScreen('home')}
         onJoin={(typed, name) => {
           const go = () => void enter(typed, name);
           const code = parseCode(typed);
@@ -273,6 +303,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
       return (
         <HomeScreen
           finished={!inRoom && !!local?.state.winnerId}
+          offline={!networked}
           onResume={inRoom ? () => { if (!shared.uid) shared.retry(); setScreen('room'); }
             : api ? () => setScreen('game') : undefined}
           onShare={gateway ? () => newGame('share') : undefined}
