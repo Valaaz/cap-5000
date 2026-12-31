@@ -23,5 +23,5 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,png,woff,woff2}'] },
     }),
   ],
-  test: { environment: 'jsdom', passWithNoTests: true, setupFiles: './src/test-setup.ts' },
+  test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'jsdom', passWithNoTests: true, setupFiles: './src/test-setup.ts' },
 });
