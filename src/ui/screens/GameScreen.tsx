@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { diff, undoLast } from '../../domain/edit';
 import { insights } from '../../domain/insights';
+import { resetBy } from '../../domain/resetBy';
 import { replay } from '../../domain/replay';
 import { currentRound } from '../../domain/rounds';
 import { t } from '../../i18n';
@@ -57,6 +58,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
     ? id === state.winnerId ? 'winner' : me ? 'yourScore' : 'viewOf'
     : me ? 'yourScore' : id === state.currentPlayerId ? 'turnOf' : 'viewOf';
   const removed = !!me && player.removed;
+  const resetter = api.self ? resetBy(state, api.self) : null;
   const lastAction = game.actions.at(-1);
   const lastPoints = lastAction?.type === 'turn' ? `+${lastAction.points}` : t('resetToZero');
   const [before, after] = t(sentence, { name: '\n' }).split('\n');
@@ -86,6 +88,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
 
       <ZombieBanner state={state} target={game.settings.target} />
       {dropped && !sheet && <p role="status" className={styles.banner}>{t('movedOn')}</p>}
+      {resetter && <p role="status" className={`${styles.banner} ${styles.reset}`}>{t('youWereReset', { name: name(resetter) })}</p>}
       {removed && <p className={styles.banner}>{t('removedByHost')}</p>}
       {me && !removed && !over && (
         <p className={`${styles.banner} ${state.currentPlayerId === me ? styles.mine : ''}`}>

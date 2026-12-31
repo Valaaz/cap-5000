@@ -44,6 +44,8 @@ export type Entry = {
   resets: PlayerId[];
   /** What a manual reset erased. */
   wiped?: number;
+  /** Whose turn it was at a manual reset: they are the one who did it. */
+  by?: PlayerId;
   ignored: boolean;
 };
 

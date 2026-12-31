@@ -39,3 +39,4 @@
 .who:disabled { opacity: 1; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wait { margin: 0; min-height: 58px; text-align: center; }
+.reset { background: var(--danger); color: #fff; }

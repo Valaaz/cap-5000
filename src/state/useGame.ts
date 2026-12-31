@@ -24,6 +24,8 @@ export type GameApi = {
   /** The player holding the phone, when it is not the host's. */
   /** The host of a shared game: whether this phone notes for this player now. Absent otherwise. */
   entersFor?: (playerId: string) => boolean;
+  /** The player this phone belongs to, in a shared game. */
+  self?: string;
   me?: PlayerId;
   addTurn: (playerId: PlayerId, points: number) => void;
   reset: (playerId: PlayerId) => void;

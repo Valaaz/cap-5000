@@ -39,6 +39,7 @@ function apply(state: GameState, game: Game, action: Action): Entry {
   if (action.type === 'turn') playTurn(state, game, action, entry);
   if (action.type === 'reset') {
     entry.wiped = player.total;
+    entry.by = state.currentPlayerId;
     player.total = 0;
   }
   if (action.type === 'removePlayer') {

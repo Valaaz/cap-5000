@@ -335,3 +335,24 @@ describe('the host already has a room', () => {
     expect(screen.getByText(code)).toBeInTheDocument();
   });
 });
+
+it('tells a player who reset them, until they play again', async () => {
+  const { other, user } = phones();
+  await other.create('K7QM', newRoom('other', 'Tom', settings));
+  await user.click(button('Rejoindre une partie'));
+  await user.type(screen.getByRole('textbox', { name: 'Code de la partie' }), 'K7QM');
+  await user.type(screen.getByRole('textbox', { name: 'Ton pseudo' }), 'Léa');
+  await user.click(button('Rejoindre'));
+  await tick();
+  const host = async (change: Change) => { await act(async () => { await other.transact('K7QM', change); }); };
+  const plays = (points: number) =>
+    host((r) => play('other', { type: 'turn', playerId: replay(r.game).currentPlayerId, points })(r));
+  await host(launch());
+  await plays(800);
+  await plays(900); // Léa
+  expect(screen.queryByText(/mis à 0 par/)).not.toBeInTheDocument();
+  await plays(100); // Tom lands on 900
+  expect(screen.getByText('Tu as été mis à 0 par Tom.')).toBeInTheDocument();
+  await plays(0);
+  expect(screen.queryByText(/mis à 0 par/)).not.toBeInTheDocument();
+});
