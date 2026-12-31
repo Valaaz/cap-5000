@@ -43,9 +43,12 @@ export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewG
 
   const detail = (p: (typeof ranking)[number]) => {
     if (state.winnerId) return p.id === state.winnerId ? t('wonDetail') : '';
-    if (p.id === current.id) return t('you');
+    // Gaps are counted from the player holding the phone, or from the one playing.
+    const reference = api.me ? state.players[api.me] : current;
+    if (p.id === current.id) return !api.me || api.me === current.id ? t('you') : t('isPlaying');
+    if (p.id === api.me) return t('isYou');
     if (!p.opened) return t('stillClosed');
-    const gap = p.total - current.total;
+    const gap = p.total - reference.total;
     if (!gap) return t('level');
     return t(gap > 0 ? 'aheadBy' : 'behindBy', { value: Math.abs(gap) });
   };

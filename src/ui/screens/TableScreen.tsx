@@ -17,8 +17,8 @@ export function TableScreen({ api, onBack }: { api: GameApi; onBack: () => void 
           <Button variant="pill" onClick={onBack}>{t('back')}</Button>
         </TopBar>
       </div>
-      <p className={styles.hint}>{t('correctHint')}</p>
-      <ScoreTable state={state} onPick={setTarget} />
+      {api.rights.correct && <p className={styles.hint}>{t('correctHint')}</p>}
+      <ScoreTable state={state} onPick={api.rights.correct ? setTarget : undefined} />
       {target && <CorrectionSheet api={api} target={target} onClose={() => setTarget(null)} />}
     </main>
   );

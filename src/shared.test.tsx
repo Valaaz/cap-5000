@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
 import { memoryServer } from './data/memoryGateway';
-import { join, launch, newRoom } from './data/room';
+import { act as play, backToLobby, close as closeRoom, join, launch, newRoom, type Change } from './data/room';
 import { emptyStore, saveStore, type Store } from './data/storage';
+import { replay } from './domain/replay';
 import { game } from './domain/test-helpers';
 
 const settings = { target: 5000, opening: 750 };
@@ -142,5 +143,110 @@ describe('a player', () => {
     await fill(user, 'K7QM', 'Léa');
     await act(async () => { await other.transact('K7QM', launch()); });
     expect(screen.getByRole('button', { name: 'Classement' })).toBeInTheDocument();
+  });
+});
+
+describe('playing on several phones', () => {
+  /** A room launched by the other phone, the app being Léa's, second to play. */
+  async function asPlayer() {
+    const phone = phones();
+    await phone.other.create('K7QM', newRoom('other', 'Tom', settings));
+    await phone.user.click(button('Rejoindre une partie'));
+    await phone.user.type(screen.getByRole('textbox', { name: 'Code de la partie' }), 'K7QM');
+    await phone.user.type(screen.getByRole('textbox', { name: 'Ton pseudo' }), 'Léa');
+    await phone.user.click(button('Rejoindre'));
+    await tick();
+    await act(async () => { await phone.other.transact('K7QM', launch()); });
+    const host = async (change: Change) => { await act(async () => { await phone.other.transact('K7QM', change); }); };
+    const hostPlays = (points: number) =>
+      host((room) => play('other', { type: 'turn', playerId: replay(room.game).currentPlayerId, points })(room));
+    return { ...phone, host, hostPlays };
+  }
+  const note = async (user: ReturnType<typeof userEvent.setup>, points: string) => {
+    await user.click(button('Noter les points'));
+    await user.type(within(dialog()).getByRole('textbox'), points);
+    await user.click(within(dialog()).getByRole('button', { name: 'Valider' }));
+    await tick();
+  };
+  const absent = (name: string | RegExp) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+
+  it('shows a player their own figures, and buttons only on their turn', async () => {
+    const { user, hostPlays } = await asPlayer();
+    expect(screen.getByText('Au tour de Tom')).toBeInTheDocument();
+    // Not opened yet: the opening score, as on one phone.
+    expect(screen.getByText('750 minimum pour ouvrir')).toBeInTheDocument();
+    absent('Noter les points');
+    absent(/Annuler/);
+    await hostPlays(800);
+    expect(screen.getByText('C’est à toi de jouer !')).toBeInTheDocument();
+    expect(button('Tour perdu')).toBeEnabled();
+    expect(button('Mettre à 0')).toBeEnabled();
+    await note(user, '900');
+    expect(screen.getByText('900')).toBeInTheDocument();
+    expect(screen.getByText('encore 4100 pour atteindre 5000', { exact: false })).toBeInTheDocument();
+    absent('Noter les points');
+    expect(button('Annuler mon tour (+900)')).toBeInTheDocument();
+    await hostPlays(1000);
+    await hostPlays(600);
+    absent(/Annuler mon tour/);
+  });
+
+  it('lets a player take back their turn', async () => {
+    const { user, hostPlays } = await asPlayer();
+    await hostPlays(800);
+    await note(user, '900');
+    await user.click(button('Annuler mon tour (+900)'));
+    await user.click(within(dialog()).getByRole('button', { name: 'Valider' }));
+    await tick();
+    expect(button('Noter les points')).toBeInTheDocument();
+  });
+
+  it('gives a player a table to read, and no way to manage the game', async () => {
+    const { user, hostPlays } = await asPlayer();
+    await hostPlays(800);
+    await user.click(button('Classement'));
+    await user.click(button('Réglages'));
+    absent('Terminer et nouvelle partie');
+    absent(/Retirer/);
+    await user.click(within(dialog()).getByRole('button', { name: 'Fermer' }));
+    await user.click(button('Voir le tableau détaillé'));
+    absent(/Corriger/);
+  });
+
+  it('leaves the end of the game to the host, who starts the next one for everyone', async () => {
+    const { hostPlays, host } = await asPlayer();
+    await hostPlays(5000);
+    await hostPlays(0);
+    expect(dialog()).toHaveAccessibleName('Tom gagne !');
+    expect(within(dialog()).queryByRole('button', { name: 'Nouvelle partie' })).not.toBeInTheDocument();
+    await host(backToLobby());
+    expect(screen.getByText(/Tu es dans la partie/)).toBeInTheDocument();
+    expect(saved().archive).toHaveLength(1);
+    await host(closeRoom());
+    expect(screen.getByText('La partie est terminée.')).toBeInTheDocument();
+  });
+
+  it('closes a score panel when the game it was for is gone', async () => {
+    const { user, host, hostPlays } = await asPlayer();
+    await hostPlays(800);
+    await user.click(button('Noter les points'));
+    await host(backToLobby());
+    await host(launch());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stops writing without network, and says so', async () => {
+    const { server, hostPlays } = await asPlayer();
+    await hostPlays(800);
+    await act(async () => server.setOnline('me', false));
+    expect(screen.getByRole('alert')).toHaveTextContent('Pas de réseau');
+    absent('Noter les points');
+  });
+
+  it('tells a removed player', async () => {
+    const { host } = await asPlayer();
+    await host((room) => play('other', { type: 'removePlayer', playerId: room.members.me })(room));
+    expect(screen.getByText('L’hôte t’a retiré de la partie.')).toBeInTheDocument();
+    absent('Noter les points');
   });
 });

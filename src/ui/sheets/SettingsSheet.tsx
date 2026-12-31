@@ -50,7 +50,7 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
       </div>
 
       {/* A finished game records nothing more: changing its players would do nothing. */}
-      {!state.winnerId && (
+      {!state.winnerId && api.rights.managePlayers && (
         <>
           <div>{t('players')}</div>
           <ul className={styles.players}>
@@ -79,7 +79,7 @@ export function SettingsSheet({ api, theme, onTheme, onNewGame, onClose }: Props
         </>
       )}
 
-      <Button variant="danger" onClick={onNewGame}>{t('abandon')}</Button>
+      {!api.me && <Button variant="danger" onClick={onNewGame}>{t('abandon')}</Button>}
     </Sheet>
   );
 }

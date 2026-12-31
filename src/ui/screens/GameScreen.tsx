@@ -26,7 +26,7 @@ type Sheet = 'score' | 'view' | 'reset' | 'undo' | { confirmReset: string } | nu
 type Props = { api: GameApi; onHome: () => void; onLeaderboard: () => void; onNewGame: () => void };
 
 export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
-  const { state, game } = api;
+  const { state, game, rights, me } = api;
   const [viewed, setViewed] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [winnerSeen, setWinnerSeen] = useState(false);
@@ -37,7 +37,8 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
     setWinnerSeen(false);
   }, [game.actions.length]);
 
-  const id = viewed && !state.players[viewed]?.removed ? viewed : (state.winnerId ?? state.currentPlayerId);
+  // A player always looks at their own figures, whoever is playing.
+  const id = me ?? (viewed && !state.players[viewed]?.removed ? viewed : (state.winnerId ?? state.currentPlayerId));
   const player = state.players[id];
   const active = state.order.map((p) => state.players[p]).filter((p) => !p.removed);
   const { remaining, ahead, behind } = insights(state, game.settings, id);
@@ -47,12 +48,16 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const over = !!state.winnerId;
   // The sentence around the name, so that the name alone can be highlighted.
   const sentence = state.winnerId
-    ? id === state.winnerId ? 'winner' : 'viewOf'
-    : id === state.currentPlayerId ? 'turnOf' : 'viewOf';
+    ? id === state.winnerId ? 'winner' : me ? 'yourScore' : 'viewOf'
+    : me ? 'yourScore' : id === state.currentPlayerId ? 'turnOf' : 'viewOf';
+  const removed = !!me && player.removed;
+  const lastAction = game.actions.at(-1);
+  const lastPoints = lastAction?.type === 'turn' ? `+${lastAction.points}` : t('resetToZero');
   const [before, after] = t(sentence, { name: '\n' }).split('\n');
   const close = () => setSheet(null);
   // A second tap on "Valider" can land here: no question right after a score.
-  const askUndo = () => { if (!justRecorded(game)) setSheet('undo'); };
+  // A player's button appears once their score is in: the panel's own guard is enough.
+  const askUndo = () => { if (me || !justRecorded(game)) setSheet('undo'); };
 
   const onTrack = active.length <= TRACK_LIMIT
     ? active
@@ -71,10 +76,16 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       </TopBar>
 
       <ZombieBanner state={state} target={game.settings.target} />
+      {removed && <p className={styles.banner}>{t('removedByHost')}</p>}
+      {me && !removed && !over && (
+        <p className={`${styles.banner} ${state.currentPlayerId === me ? styles.mine : ''}`}>
+          {state.currentPlayerId === me ? t('yourTurn') : t('turnOf', { name: name(state.currentPlayerId) })}
+        </p>
+      )}
 
       <div className={styles.hero}>
         <div className={styles.turnNumber}>{t('turnNumber', { n: currentRound(state) })}</div>
-        <button type="button" className={styles.who} onClick={() => setSheet('view')}>
+        <button type="button" className={styles.who} disabled={!!me} onClick={() => setSheet('view')}>
           {before}
           <span className={styles.name}>{player.name}</span>
           {after}
@@ -112,16 +123,31 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         </Card>
       )}
 
-      <div className={styles.actions}>
-        <Button variant="primary" disabled={over} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
-        <div className={styles.row}>
-          <Button variant="warning" disabled={over} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
-          <Button variant="danger" disabled={over || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
-          <Button disabled={!game.actions.length && !game.corrections?.length} onClick={askUndo}>{t('undo')}</Button>
+      {me ? (
+        <div className={styles.actions}>
+          {rights.record ? (
+            <>
+              <Button variant="primary" onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+              <div className={styles.pair}>
+                <Button variant="warning" onClick={() => api.addTurn(me, 0)}>{t('lostTurn')}</Button>
+                <Button variant="danger" disabled={!active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+              </div>
+            </>
+          ) : !over && !removed && <p className={styles.wait}>{t('buttonsLater')}</p>}
+          {rights.undo && <Button onClick={askUndo}>{t('undoMine', { points: lastPoints })}</Button>}
         </div>
-      </div>
+      ) : (
+        <div className={styles.actions}>
+          <Button variant="primary" disabled={over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+          <div className={styles.row}>
+            <Button variant="warning" disabled={over || !rights.record} onClick={() => api.addTurn(id, 0)}>{t('lostTurn')}</Button>
+            <Button variant="danger" disabled={over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+            <Button disabled={!rights.undo} onClick={askUndo}>{t('undo')}</Button>
+          </div>
+        </div>
+      )}
 
-      {sheet === 'score' && (
+      {sheet === 'score' && rights.record && (
         <ScoreSheet state={state} settings={game.settings} playerId={id} onClose={close}
           onConfirm={(points) => { api.addTurn(id, points); close(); }} />
       )}
@@ -145,7 +171,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         </ConfirmSheet>
       )}
       {over && !winnerSeen && !sheet && (
-        <WinnerSheet name={name(state.winnerId!)} onNewGame={onNewGame} onUndo={askUndo}
+        <WinnerSheet name={name(state.winnerId!)} onNewGame={me ? undefined : onNewGame} onUndo={me ? undefined : askUndo}
           onClose={() => setWinnerSeen(true)} />
       )}
     </main>
