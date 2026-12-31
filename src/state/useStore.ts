@@ -98,10 +98,15 @@ export function useStore() {
     [update],
   );
 
+  const forgetHosted = useCallback(
+    (code: string) => update((s) => ({ ...s, hosted: s.hosted?.filter((h) => h.code !== code) })),
+    [update],
+  );
+
   const setPrefs = useCallback(
     (prefs: Partial<Prefs>) => update((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } })),
     [update],
   );
 
-  return { store, corrupted: loaded.corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom };
+  return { store, corrupted: loaded.corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted };
 }

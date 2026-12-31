@@ -250,3 +250,20 @@ describe('playing on several phones', () => {
     absent('Noter les points');
   });
 });
+
+it('deletes the rooms this phone created more than 30 days ago', async () => {
+  const server = memoryServer();
+  const gateway = server.phone('me');
+  await gateway.create('AAAA', newRoom('me', 'Tom', settings));
+  await gateway.create('BBBB', newRoom('me', 'Tom', settings));
+  const day = 24 * 3_600_000;
+  saveStore(localStorage, {
+    ...emptyStore(),
+    hosted: [{ code: 'AAAA', createdAt: Date.now() - 31 * day }, { code: 'BBBB', createdAt: Date.now() - day }],
+  });
+  render(<App gateway={gateway} />);
+  await tick();
+  expect(await gateway.transact('AAAA', (r) => r)).toBe('closed');
+  expect(await gateway.transact('BBBB', (r) => r)).toBe('ok');
+  expect(saved().hosted).toMatchObject([{ code: 'BBBB' }]);
+});

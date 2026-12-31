@@ -33,13 +33,15 @@ import { useTheme } from './ui/theme/useTheme';
 
 type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 'past' | 'share' | 'join' | 'room';
 
+const ROOM_LIFETIME = 30 * 24 * 3_600_000;
+
 const JOIN_PROBLEMS: Record<Refused | 'offline', MessageKey> = {
   closed: 'joinClosed', started: 'joinStarted', duplicate: 'joinDuplicate', full: 'joinFull',
   blank: 'joinBlank', notAllowed: 'notAllowed', offline: 'offline',
 };
 
 export function App({ gateway }: { gateway?: Gateway }) {
-  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom } = useStore();
+  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted } = useStore();
   const local = useGame(store.current, updateGame);
   const shared = useRoom(gateway ?? null, store.room?.code ?? null);
   const [screen, setScreen] = useState<Screen>('home');
@@ -47,6 +49,14 @@ export function App({ gateway }: { gateway?: Gateway }) {
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => setMessage(null), [screen]);
+  // Online rooms are not deleted by the server (that needs a paid plan): their creator does it.
+  useEffect(() => {
+    if (!gateway) return;
+    const old = (store.hosted ?? []).filter((h) => Date.now() - h.createdAt > ROOM_LIFETIME);
+    // Kept for next time when there is no network.
+    for (const { code } of old)
+      void gateway.signIn().then(() => gateway.remove(code)).then(() => forgetHosted(code), () => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, at launch
   // Every game shown by the room is remembered, to end up in the past games.
   const { room } = shared;
   const inRoom = !!store.room && !!gateway;
