@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { Settings } from '../../domain/types';
-import { MAX_PLAYERS, namesError, pointsError } from '../../domain/validate';
+import { MAX_PLAYERS, namesError } from '../../domain/validate';
 import { t, type MessageKey } from '../../i18n';
 import { Button } from '../components/Button';
 import { SortableList } from '../components/SortableList';
-import { ValuePicker } from '../components/ValuePicker';
+import { GameSettings } from '../components/GameSettings';
 import styles from './SetupScreen.module.css';
 
 const NAME_ERRORS: Record<NonNullable<ReturnType<typeof namesError>>, MessageKey> = {
@@ -15,11 +15,6 @@ const NAME_ERRORS: Record<NonNullable<ReturnType<typeof namesError>>, MessageKey
 };
 
 const row = (name = '') => ({ id: crypto.randomUUID(), name });
-
-function valueError(value: number) {
-  if (!value || pointsError(value) === 'empty') return t('errorEmpty');
-  return pointsError(value) ? t('errorMultiple') : null;
-}
 
 type Props = {
   initialNames?: string[];
@@ -32,7 +27,6 @@ export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
     (initialNames.length ? initialNames : ['', '']).map((n) => row(n)),
   );
   const [settings, setSettings] = useState<Settings>({ target: 5000, opening: 750 });
-  const [picking, setPicking] = useState<keyof Settings | null>(null);
 
   const names = players.map((p) => p.name);
   const error = namesError(names);
@@ -40,24 +34,10 @@ export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
     setPlayers((all) => all.map((p) => (p.id === id ? { ...p, name } : p)));
   const label = (name: string, index: number) => name.trim() || t('nameOf', { n: index + 1 });
 
-  const target = picking === 'target';
-
   return (
     <main className={styles.screen}>
       <h1 className={styles.title}>{t('newGame')}</h1>
-      <div className={styles.settings}>
-        {(['target', 'opening'] as const).map((key) => (
-          <button key={key} type="button" className={styles.setting} onClick={() => setPicking(key)}>
-            {t(key === 'target' ? 'targetLabel' : 'openingLabel')}
-            <span className={`${styles.value} ${settings[key] >= 10000 ? styles.long : ''}`}>
-              {settings[key]}
-              <svg className={styles.pencil} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z" />
-              </svg>
-            </span>
-          </button>
-        ))}
-      </div>
+      <GameSettings value={settings} onChange={setSettings} />
 
       <h2 className={styles.subtitle}>{t('playOrder')}</h2>
       <SortableList
@@ -91,26 +71,6 @@ export function SetupScreen({ initialNames = [], onStart, onResume }: Props) {
         <Button variant="primary" disabled={!!error} onClick={() => onStart(names, settings)}>{t('start')}</Button>
         {onResume && <Button onClick={onResume}>{t('resume')}</Button>}
       </div>
-
-      {picking && (
-        <ValuePicker
-          title={t(target ? 'targetLabel' : 'openingLabel')}
-          hint={t(target ? 'targetHint' : 'openingHint')}
-          value={settings[picking]}
-          step={target ? 100 : 50}
-          presets={target ? [3000, 5000, 10000] : [500, 750, 1000]}
-          error={(v) =>
-            valueError(v) ??
-            (target && v < settings.opening ? t('errorBelowOpening', { value: settings.opening }) : null) ??
-            (!target && v > settings.target ? t('errorAboveTarget', { value: settings.target }) : null)
-          }
-          onConfirm={(v) => {
-            setSettings((s) => ({ ...s, [picking]: v }));
-            setPicking(null);
-          }}
-          onClose={() => setPicking(null)}
-        />
-      )}
     </main>
   );
 }

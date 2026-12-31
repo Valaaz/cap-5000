@@ -4,18 +4,25 @@ import './ui/theme/tokens.css';
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { purge } from './data/retention';
+import type { Gateway } from './data/gateway';
+import { close, hostEdit, join, launch, leave, newCode, newRoom, parseCode, seatOf, type Refused } from './data/room';
 import { replay } from './domain/replay';
 import type { Settings } from './domain/types';
 import styles from './App.module.css';
-import { t } from './i18n';
+import { t, type MessageKey } from './i18n';
 import { useBackClose } from './state/useBackClose';
 import { useGame } from './state/useGame';
 import { useStore } from './state/useStore';
 import { pastGames } from './state/pastGames';
 import { usePendingUpdate } from './state/update';
+import { useRoom } from './state/useRoom';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HistoryScreen } from './ui/screens/HistoryScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
+import { JoinScreen } from './ui/screens/JoinScreen';
+import { LobbyScreen } from './ui/screens/LobbyScreen';
+import { RoomNotice } from './ui/screens/RoomNotice';
+import { ShareScreen } from './ui/screens/ShareScreen';
 import { PastGameScreen } from './ui/screens/PastGameScreen';
 import { LeaderboardScreen } from './ui/screens/LeaderboardScreen';
 import { SetupScreen } from './ui/screens/SetupScreen';
@@ -24,13 +31,27 @@ import { ConfirmSheet } from './ui/sheets/ConfirmSheet';
 import { InstallHelpSheet, needsInstallHelp } from './ui/sheets/InstallHelpSheet';
 import { useTheme } from './ui/theme/useTheme';
 
-type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 'past';
+type Screen = 'home' | 'game' | 'setup' | 'leaderboard' | 'table' | 'history' | 'past' | 'share' | 'join' | 'room';
 
-export function App() {
-  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs } = useStore();
-  const api = useGame(store.current, updateGame);
+const JOIN_PROBLEMS: Record<Refused | 'offline', MessageKey> = {
+  closed: 'joinClosed', started: 'joinStarted', duplicate: 'joinDuplicate', full: 'joinFull',
+  blank: 'joinBlank', notAllowed: 'notAllowed', offline: 'offline',
+};
+
+export function App({ gateway }: { gateway?: Gateway }) {
+  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom } = useStore();
+  const local = useGame(store.current, updateGame);
+  const shared = useRoom(gateway ?? null, store.room?.code ?? null);
   const [screen, setScreen] = useState<Screen>('home');
-  const [replacing, setReplacing] = useState<{ names: string[]; settings: Settings } | null>(null);
+  // What to do once the user agrees to end the current game.
+  const [replacing, setReplacing] = useState<(() => void) | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => setMessage(null), [screen]);
+  // Every game shown by the room is remembered, to end up in the past games.
+  const { room } = shared;
+  useEffect(() => {
+    if (room) seeGame(room.game, room.status === 'closed');
+  }, [room, seeGame]);
   const [pastId, setPastId] = useState<string | null>(null);
   useTheme(store.prefs.theme);
   // Reloading for an update is only safe on the home menu: nothing is being typed there.
@@ -50,26 +71,94 @@ export function App() {
 
   const warning = saveFailed ? t('saveFailed') : corrupted ? t('corrupted') : null;
 
+  const api = local;
+  /** The host leaving closes the room for everyone, a player only gives up their seat. */
+  const quitRoom = () => {
+    const code = store.room?.code;
+    if (!code || !gateway) return;
+    void gateway.signIn().then((uid) =>
+      gateway.transact(code, (r) => (seatOf(r, uid)?.role === 'host' ? close()(r) : leave(uid)(r))));
+    leaveRoom();
+  };
+  /** Runs at once, or after confirmation when a game would be ended. */
+  const replacingGame = (go: () => void) => {
+    const unfinished = store.room || (store.current?.actions.length && !replay(store.current).winnerId);
+    if (unfinished) setReplacing(() => go);
+    else go();
+  };
   const start = (names: string[], settings: Settings) => {
+    quitRoom();
     startGame(names, settings);
-    setReplacing(null);
     setScreen('game');
   };
+  const share = async (name: string) => {
+    try {
+      const uid = await gateway!.signIn();
+      const fresh = newRoom(uid, name, { target: 5000, opening: 750 });
+      let code = newCode();
+      while (!(await gateway!.create(code, fresh))) code = newCode();
+      quitRoom();
+      enterRoom(code, true);
+      setScreen('room');
+    } catch {
+      setMessage(t('offline'));
+    }
+  };
+  const enter = async (typed: string, name: string) => {
+    const code = parseCode(typed);
+    if (!code) return setMessage(t('badCode'));
+    try {
+      const uid = await gateway!.signIn();
+      const outcome = await gateway!.transact(code, join(uid, name));
+      if (outcome !== 'ok') return setMessage(t(JOIN_PROBLEMS[outcome]));
+      if (store.room?.code !== code) {
+        quitRoom();
+        enterRoom(code, false);
+      }
+      setScreen('room');
+    } catch {
+      setMessage(t('offline'));
+    }
+  };
+  const quitToHome = () => {
+    quitRoom();
+    setScreen('home');
+  };
+
+  function renderRoom() {
+    const { uid } = shared;
+    const code = store.room?.code;
+    if (!code || room === undefined || !uid) return <RoomNotice text={t('connecting')} onLeave={() => setScreen('home')} />;
+    if (room === null || room.status === 'closed') return <RoomNotice text={t('roomOver')} onLeave={quitToHome} />;
+    if (!seatOf(room, uid)) return <RoomNotice text={t('removedByHost')} onLeave={quitToHome} />;
+    if (room.status === 'lobby')
+      return (
+        <LobbyScreen room={room} uid={uid} code={code} onHome={() => setScreen('home')} onQuit={quitToHome}
+          onEdit={(edit) => shared.run(hostEdit(uid, edit))} onLaunch={() => void shared.run(launch())} />
+      );
+    return (
+      <GameScreen api={shared.api!} onHome={() => setScreen('home')} onLeaderboard={() => setScreen('leaderboard')}
+        onNewGame={() => setScreen('setup')} />
+    );
+  }
+
   /** Games that would be gone at the next launch with this duration. */
   const erasedBy = (retentionMonths: number) =>
     store.archive.length - purge({ ...store, prefs: { ...store.prefs, retentionMonths } }, Date.now()).archive.length;
 
   function renderScreen() {
+    if (screen === 'room') return renderRoom();
+    if (screen === 'share')
+      return <ShareScreen message={message} onBack={() => setScreen('home')}
+        onCreate={(name) => replacingGame(() => void share(name))} />;
+    if (screen === 'join')
+      return <JoinScreen message={message} onBack={() => setScreen('home')} onJoin={(code, name) => void enter(code, name)} />;
     if (screen === 'setup')
       return (
         <SetupScreen
           initialNames={api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
           onResume={api ? () => setScreen('game') : undefined}
-          onStart={(names, settings) => {
-            const unfinished = store.current?.actions.length && !replay(store.current).winnerId;
-            if (unfinished) setReplacing({ names, settings });
-            else start(names, settings);
-          }}
+          onStart={(names, settings) => replacingGame(() => start(names, settings))}
         />
       );
     if (screen === 'history')
@@ -83,7 +172,9 @@ export function App() {
     if (!api || screen === 'home')
       return (
         <HomeScreen
-          onResume={api ? () => setScreen('game') : undefined}
+          onResume={store.room && gateway ? () => setScreen('room') : api ? () => setScreen('game') : undefined}
+          onShare={gateway ? () => setScreen('share') : undefined}
+          onJoin={gateway ? () => setScreen('join') : undefined}
           onNewGame={() => setScreen('setup')}
           onHistory={() => setScreen('history')}
         />
@@ -101,9 +192,9 @@ export function App() {
     <>
       {warning && <p role="alert" className={styles.warning}>{warning}</p>}
       {renderScreen()}
-      {replacing && screen === 'setup' && (
+      {replacing && (
         <ConfirmSheet title={t('replaceGame')} onClose={() => setReplacing(null)}
-          onConfirm={() => start(replacing.names, replacing.settings)} />
+          onConfirm={() => { setReplacing(null); replacing(); }} />
       )}
       {!store.prefs.installHelpSeen && needsInstallHelp() && (
         <InstallHelpSheet onClose={() => setPrefs({ installHelpSeen: true })} />
