@@ -218,3 +218,20 @@ describe('small rules', () => {
   });
 });
 
+
+describe('a room that cannot be opened', () => {
+  it.each([
+    ['auth/admin-restricted-operation', 'Connexion impossible (auth/admin-restricted-operation).'],
+    ['permission-denied', 'Connexion impossible (permission-denied).'],
+    ['auth/network-request-failed', 'Pas de réseau.'],
+    ['unavailable', 'Pas de réseau.'],
+  ])('tells %s apart from a missing network', async (code, message) => {
+    const gateway = { ...memoryServer().phone('me'), signIn: () => Promise.reject(Object.assign(new Error(), { code })) };
+    const user = userEvent.setup();
+    render(<App gateway={gateway} />);
+    await user.click(button('Partie partagée'));
+    await user.type(screen.getByRole('textbox', { name: 'Ton pseudo' }), 'Tom');
+    await user.click(button('Créer la partie'));
+    expect(screen.getByRole('status')).toHaveTextContent(message);
+  });
+});

@@ -37,6 +37,12 @@ const ROOM_LIFETIME = 30 * 24 * 3_600_000;
 
 const noop = () => {};
 
+/** A missing network, or the code of what else went wrong, to be able to fix it. */
+const failure = (error: unknown) => {
+  const { code } = error as { code?: string };
+  return !code || code === 'unavailable' || code.includes('network') ? t('offline') : t('failed', { code });
+};
+
 const JOIN_PROBLEMS: Record<Refused | 'offline', MessageKey> = {
   closed: 'joinClosed', started: 'joinStarted', duplicate: 'joinDuplicate', full: 'joinFull',
   blank: 'joinBlank', notAllowed: 'notAllowed', offline: 'offline',
@@ -128,8 +134,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
       quitRoom();
       enterRoom(code, true);
       setScreen('room');
-    } catch {
-      setMessage(t('offline'));
+    } catch (error) {
+      setMessage(failure(error));
     }
   };
   const enter = async (typed: string, name: string) => {
@@ -144,8 +150,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
         enterRoom(code, false);
       }
       setScreen('room');
-    } catch {
-      setMessage(t('offline'));
+    } catch (error) {
+      setMessage(failure(error));
     }
   };
   const quitToHome = () => {
