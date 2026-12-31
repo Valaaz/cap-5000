@@ -191,6 +191,7 @@ export const fr = {
   yourScore: 'Ton score, {name}',
   buttonsLater: 'Les boutons apparaissent quand c’est à toi de jouer.',
   undoMine: 'Annuler mon tour ({points})',
+  isNoting: '{name} note son score.',
   isPlaying: 'En train de jouer',
   isYou: 'Toi',
   installTitle: 'Installer sur iPhone',

@@ -63,6 +63,9 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   const close = () => setSheet(null);
   // A second tap on "Valider" can land here: no question right after a score.
   // A player's button appears once their score is in: the panel's own guard is enough.
+  const enters = !api.entersFor || api.entersFor(id);
+  // In a shared game the host only takes back what they noted or corrected.
+  const undoShown = !api.entersFor || lastAction?.author === 'host' || !!game.corrections?.length;
   const askUndo = () => { if (me || !justRecorded(game)) setSheet('undo'); };
 
   const onTrack = active.length <= TRACK_LIMIT
@@ -145,11 +148,19 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
         </div>
       ) : (
         <div className={styles.actions}>
-          <Button variant="primary" disabled={over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
-          <div className={styles.row}>
-            <Button variant="warning" disabled={over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
-            <Button variant="danger" disabled={over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
-            <Button disabled={!rights.undo} onClick={askUndo}>{t('undo')}</Button>
+          {enters ? (
+            <Button variant="primary" disabled={over || !rights.record} onClick={() => setSheet('score')}>{t('noteScore')}</Button>
+          ) : !over && !api.entersFor!(state.currentPlayerId) && (
+            <p className={styles.wait}>{t('isNoting', { name: name(state.currentPlayerId) })}</p>
+          )}
+          <div className={enters ? styles.row : styles.actions}>
+            {enters && (
+              <>
+                <Button variant="warning" disabled={over || !rights.record} onClick={() => setSheet('lost')}>{t('lostTurn')}</Button>
+                <Button variant="danger" disabled={over || !rights.reset || !active.some((p) => p.total > 0)} onClick={() => setSheet('reset')}>{t('resetToZero')}</Button>
+              </>
+            )}
+            {undoShown && <Button disabled={!rights.undo} onClick={askUndo}>{t('undo')}</Button>}
           </div>
         </div>
       )}

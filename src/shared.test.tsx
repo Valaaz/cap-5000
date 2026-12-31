@@ -267,3 +267,32 @@ it('deletes the rooms this phone created more than 30 days ago', async () => {
   expect(await gateway.transact('BBBB', (r) => r)).toBe('ok');
   expect(saved().hosted).toMatchObject([{ code: 'BBBB' }]);
 });
+
+it('gives the host buttons only for their own turn and for players without a phone', async () => {
+  const { other, user } = phones();
+  const code = await create(user);
+  await act(async () => { await other.transact(code, join('other', 'Léa')); });
+  await user.click(button('Ajouter un joueur sans téléphone'));
+  await user.type(within(dialog()).getByRole('textbox'), 'Mamie');
+  await user.click(within(dialog()).getByRole('button', { name: 'Ajouter' }));
+  await user.click(button('Lancer la partie'));
+  await user.click(within(dialog()).getByRole('button', { name: 'Lancer' }));
+  const absent = (name: string | RegExp) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  const lose = async () => {
+    await user.click(button('Tour perdu'));
+    await user.click(button('Valider'));
+    await tick();
+  };
+
+  await lose(); // Tom, the host
+  expect(screen.getByText('Léa note son score.')).toBeInTheDocument();
+  absent('Noter les points');
+  absent('Tour perdu');
+  absent('Mettre à 0');
+  expect(button('Annuler')).toBeInTheDocument(); // their own last entry
+  let leaId = '';
+  await act(async () => { await other.transact(code, (r) => { leaId = r.members.other; return r; }); });
+  await act(async () => { await other.transact(code, play('other', { type: 'turn', playerId: leaId, points: 800 })); });
+  expect(button('Noter les points')).toBeEnabled(); // Mamie has no phone
+  absent('Annuler'); // Léa's entry: the table is there to correct it
+});

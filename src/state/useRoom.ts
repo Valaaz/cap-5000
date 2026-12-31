@@ -88,6 +88,10 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
       state,
       rights: online && room.status === 'playing' ? rights(game, state, seat, room.undone) : NONE,
       me: seat.role === 'player' ? seat.playerId : undefined,
+      // The host notes their own turn, and those of the players who have no phone.
+      entersFor: seat.role === 'host'
+        ? (id) => id === state.currentPlayerId && (id === room.members[uid] || !Object.values(room.members).includes(id))
+        : undefined,
       addTurn: (playerId, points) => record({ type: 'turn', playerId, points }),
       reset: (playerId) => record({ type: 'reset', playerId }),
       addPlayer: (name) => record({ type: 'addPlayer', playerId: crypto.randomUUID(), name: name.trim() }),

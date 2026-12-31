@@ -65,7 +65,9 @@ l'hôte annule *(choix Claude)*.
 
 ## 4. Écrans pendant la partie
 
-- **Hôte :** les écrans de la V1, inchangés.
+- **Hôte :** les écrans de la V1. Décidé à l'essai (31/12) : les boutons de saisie n'apparaissent qu'à son
+  propre tour et à celui d'un joueur sans téléphone ; « Annuler » seulement sur sa saisie ou sa
+  correction. Le reste se corrige par le tableau.
 - **Joueur :** l'écran de jeu de la V1 centré sur **lui** (et non sur le joueur en cours), avec un
   bandeau « Au tour de X » ou « C'est à toi de jouer ! ». Les boutons interdits n'apparaissent pas.
   Après sa saisie : « Annuler mon tour (+N) » tant que c'est permis.
@@ -80,7 +82,7 @@ l'hôte annule *(choix Claude)*.
 - Un joueur qui ferme l'application ou verrouille son téléphone retrouve sa place : son identité
   (connexion anonyme Firebase) reste sur l'appareil. Le navigateur et l'application installée sont
   deux identités différentes.
-- Changement de téléphone ou données effacées : pas de reprise ; l'hôte saisit pour ce joueur. Pour
+- Changement de téléphone ou données effacées : pas de reprise ; l'hôte ne saisit pour ce joueur que s'il a quitté la partie. Pour
   l'hôte lui-même, la partie ne peut plus être pilotée *(choix Claude, limite acceptée)*.
 - La partie continue si le téléphone de l'hôte est éteint : les joueurs équipés saisissent leurs
   tours ; les tours des joueurs sans téléphone attendent l'hôte.
