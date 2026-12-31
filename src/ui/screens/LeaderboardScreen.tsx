@@ -83,7 +83,7 @@ export function LeaderboardScreen({ api, theme, onTheme, onBack, onTable, onNewG
               {history.map((entry) => {
                 const [label, value] = describeEntry(state, entry);
                 return (
-                  <li key={entry.action.id} className={entry.resets.length || entry.action.type === 'reset' ? styles.bad : ''}>
+                  <li key={entry.action.id} className={entry.refused || entry.resets.length || entry.action.type === 'reset' ? styles.bad : ''}>
                     <span>{label}</span>
                     <span>{value}</span>
                   </li>

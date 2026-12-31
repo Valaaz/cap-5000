@@ -87,9 +87,9 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
       </TopBar>
 
       <ZombieBanner state={state} target={game.settings.target} />
-      {dropped && !sheet && <p role="status" className={styles.banner}>{t('movedOn')}</p>}
-      {resetter && <p role="status" className={`${styles.banner} ${styles.reset}`}>{t('youWereReset', { name: name(resetter) })}</p>}
-      {removed && <p className={styles.banner}>{t('removedByHost')}</p>}
+      {dropped && !sheet && <p role="status" className={`${styles.banner} ${styles.alert}`}>{t('movedOn')}</p>}
+      {resetter && <p role="status" className={`${styles.banner} ${styles.alert}`}>{t('youWereReset', { name: name(resetter) })}</p>}
+      {removed && <p className={`${styles.banner} ${styles.alert}`}>{t('removedByHost')}</p>}
       {me && !removed && !over && (
         <p className={`${styles.banner} ${state.currentPlayerId === me ? styles.mine : ''}`}>
           {state.currentPlayerId === me ? t('yourTurn') : t('turnOf', { name: name(state.currentPlayerId) })}

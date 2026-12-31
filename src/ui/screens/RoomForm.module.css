@@ -12,3 +12,4 @@
 .field .code { font-family: var(--font-title); font-size: 30px; letter-spacing: 6px; text-transform: uppercase; }
 .message { text-align: center; }
 .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.problem { composes: problem from './screen.module.css'; }

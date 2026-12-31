@@ -25,7 +25,7 @@ export function ShareScreen({ onCreate, onBack, message }: Props) {
         </label>
       </form>
       <div className={styles.footer}>
-        {message && <div role="status" className={styles.message}>{message}</div>}
+        {message && <div role="status" className={styles.problem}>{message}</div>}
         <Button variant="primary" type="submit" form="share" disabled={!name.trim()}>{t('createRoom')}</Button>
       </div>
     </main>

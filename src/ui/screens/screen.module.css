@@ -6,3 +6,5 @@
   padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
 }
 .spacer { flex: 1; }
+/* On the green background red text would not be readable: red behind white text instead. */
+.problem { margin: 0; padding: 10px 14px; border-radius: 16px; background: var(--danger); color: #fff; text-align: center; }

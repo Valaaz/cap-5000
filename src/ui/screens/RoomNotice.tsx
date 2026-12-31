@@ -6,7 +6,7 @@ import styles from './RoomForm.module.css';
 export function RoomNotice({ text, onLeave }: { text: string; onLeave: () => void }) {
   return (
     <main className={styles.screen}>
-      <p className={styles.message}>{text}</p>
+      <p className={styles.problem}>{text}</p>
       <Button variant="primary" onClick={onLeave}>{t('home')}</Button>
     </main>
   );

@@ -41,7 +41,7 @@ export function JoinScreen({ onJoin, onBack, message }: Props) {
         </label>
       </form>
       <div className={styles.footer}>
-        {message && <div role="status" className={styles.message}>{message}</div>}
+        {message && <div role="status" className={styles.problem}>{message}</div>}
         <Button variant="primary" type="submit" form="join" disabled={!code.trim() || !name.trim()}>{t('join')}</Button>
       </div>
     </main>

@@ -25,12 +25,13 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
     (p) => p.id !== playerId && !p.removed && points > 0 && p.total === total,
   );
 
-  let preview = t('newTotal', { value: total });
-  if (invalid) preview = t('errorMultiple');
-  else if (total > settings.target) preview = t('willExceed', { target: settings.target });
+  // Anything but the plain new total deserves to be noticed.
+  let warning: string | null = null;
+  if (invalid) warning = t('errorMultiple');
+  else if (total > settings.target) warning = t('willExceed', { target: settings.target });
   else if (!player.opened && points > 0 && points < settings.opening)
-    preview = t('willNotOpen', { value: settings.opening });
-  else if (reset.length) preview = t('willReset', { value: total, names: reset.map((p) => p.name).join(', ') });
+    warning = t('willNotOpen', { value: settings.opening });
+  else if (reset.length) warning = t('willReset', { value: total, names: reset.map((p) => p.name).join(', ') });
 
   const change = (value: string) => setDraft(value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 5));
 
@@ -46,7 +47,9 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
         {/* inputMode none: the pad below replaces the phone keyboard, a computer keyboard still types. */}
         <input className={styles.value} inputMode="none" autoFocus aria-label={t('pointsOf', { name: player.name })}
           placeholder="0" value={draft} onChange={(e) => change(e.target.value)} />
-        <div role="status" className={invalid ? styles.error : styles.preview}>{preview}</div>
+        <div role="status" className={draft && warning ? styles.error : styles.preview}>
+          {warning ?? t('newTotal', { value: total })}
+        </div>
         <NumberPad onKey={(key) => change(draft + key)} onErase={() => setDraft(draft.slice(0, -1))} />
         <Button type="submit" variant="primary" disabled={!draft || invalid}>{t('confirm')}</Button>
       </form>

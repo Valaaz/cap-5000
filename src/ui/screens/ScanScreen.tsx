@@ -59,7 +59,7 @@ export function ScanScreen({ onCode, onCancel }: Props) {
       <div ref={preview} />
       <p className={styles.message}>{t('aim')}</p>
       <div className={styles.footer}>
-        {problem && <div role="status" className={styles.message}>{problem}</div>}
+        {problem && <div role="status" className={styles.problem}>{problem}</div>}
         <Button onClick={onCancel}>{t('typeInstead')}</Button>
       </div>
     </main>
