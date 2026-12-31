@@ -70,6 +70,11 @@ input {
   color: inherit;
 }
 
+/* A field left to the browser stays white, under the light text of the dark theme. */
+input {
+  background: transparent;
+}
+
 button {
   cursor: pointer;
 }
