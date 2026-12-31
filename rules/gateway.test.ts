@@ -56,7 +56,7 @@ describe('rooms on Firebase', () => {
     stop();
     await host.remove('K7QM');
     await host.remove('K7QM');
-  });
+  }, 20_000); // many round trips on an emulator that has just started
 
   it('gives one identity to two first sign-ins at once', async () => {
     const twice = phone('twice');
