@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
 import { memoryServer } from './data/memoryGateway';
-import { act as play, backToLobby, close as closeRoom, join, launch, newRoom, type Change } from './data/room';
+import { act as play, backToLobby, close as closeRoom, join, launch, newRoom, type Change, type Room } from './data/room';
 import { emptyStore, saveStore, type Store } from './data/storage';
 import { replay } from './domain/replay';
 import { game } from './domain/test-helpers';
@@ -295,4 +295,43 @@ it('gives the host buttons only for their own turn and for players without a pho
   await act(async () => { await other.transact(code, play('other', { type: 'turn', playerId: leaId, points: 800 })); });
   expect(button('Noter les points')).toBeEnabled(); // Mamie has no phone
   absent('Annuler'); // Léa's entry: the table is there to correct it
+});
+
+describe('the host already has a room', () => {
+  async function hosting() {
+    const phone = phones();
+    const code = await create(phone.user);
+    await act(async () => { await phone.other.transact(code, join('other', 'Léa')); });
+    const room = async () => {
+      let found!: Room;
+      await act(async () => { await phone.other.transact(code, (r) => (found = r)); });
+      return found;
+    };
+    const launchGame = async () => {
+      await phone.user.click(button('Lancer la partie'));
+      await phone.user.click(within(dialog()).getByRole('button', { name: 'Lancer' }));
+    };
+    return { ...phone, code, room, launchGame };
+  }
+
+  it.each(['Nouvelle partie', 'Partie partagée'])('brings everyone back to it from "%s"', async (entry) => {
+    const { user, code, room, launchGame } = await hosting();
+    await launchGame();
+    await user.click(button('Accueil'));
+    await user.click(button(entry));
+    expect(dialog()).toHaveAccessibleName('Terminer la partie en cours ?');
+    await user.click(within(dialog()).getByRole('button', { name: 'Valider' }));
+    await tick();
+    expect(saved().room!.code).toBe(code);
+    expect(await room()).toMatchObject({ status: 'lobby', members: { other: expect.any(String) } });
+    expect(button('Lancer la partie')).toBeInTheDocument();
+  });
+
+  it('just shows the waiting room when no game is running', async () => {
+    const { user, code } = await hosting();
+    await user.click(button('Accueil'));
+    await user.click(button('Nouvelle partie'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(code)).toBeInTheDocument();
+  });
 });

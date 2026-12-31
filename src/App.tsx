@@ -180,6 +180,15 @@ export function App({ gateway }: { gateway?: Gateway }) {
     else setReplacing(() => go);
   };
 
+  // A host who still has a room keeps it for the next game: nobody has to join again. To play on
+  // one phone, they quit it from the waiting room.
+  const hosting = inRoom && !!room && room.status !== 'closed' && room.hostId === shared.uid;
+  const newGame = (otherwise: Screen) => {
+    if (!hosting) setScreen(otherwise);
+    else if (room!.status === 'lobby') setScreen('room');
+    else nextGame();
+  };
+
   function renderRoom() {
     const { uid } = shared;
     const code = store.room?.code;
@@ -243,9 +252,9 @@ export function App({ gateway }: { gateway?: Gateway }) {
         <HomeScreen
           onResume={inRoom ? () => { if (!shared.uid) shared.retry(); setScreen('room'); }
             : api ? () => setScreen('game') : undefined}
-          onShare={gateway ? () => setScreen('share') : undefined}
+          onShare={gateway ? () => newGame('share') : undefined}
           onJoin={gateway ? () => setScreen('join') : undefined}
-          onNewGame={() => setScreen('setup')}
+          onNewGame={() => newGame('setup')}
           onHistory={() => setScreen('history')}
         />
       );
