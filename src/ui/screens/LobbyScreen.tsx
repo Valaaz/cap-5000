@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { GameSettings } from '../components/GameSettings';
+import { QrCode } from '../components/QrCode';
 import { Sheet } from '../components/Sheet';
 import { SortableList } from '../components/SortableList';
 import { TopBar } from '../components/TopBar';
@@ -78,6 +79,7 @@ export function LobbyScreen({ room, uid, code, onEdit, onLaunch, onQuit, onHome 
       {host ? (
         <>
           <div className={styles.invite}>
+            <QrCode code={code} />
             <div className={styles.code}>{code}</div>
             <div>{t('howToJoin', { host: window.location.host })}</div>
           </div>

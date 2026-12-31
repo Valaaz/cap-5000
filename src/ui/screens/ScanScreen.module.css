@@ -1,0 +1,4 @@
+.screen { composes: screen from './screen.module.css'; }
+.video { width: 100%; aspect-ratio: 1; border-radius: 16px; background: #000; object-fit: cover; }
+.message { margin: 0; text-align: center; }
+.footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
