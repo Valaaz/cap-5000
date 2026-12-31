@@ -157,3 +157,15 @@ it('leaves out of the next game a player who quit during this one, but not one w
   expect(playing.game.players).toHaveLength(3); // their place stays until the game is over
   expect(run(playing, backToLobby()).game.players.map((p) => p.name)).toEqual(['Tom', 'Mamie']);
 });
+
+it('lets the others play when the host is not one of the players', () => {
+  const run = (room: Room, ...changes: Change[]) => changes.reduce((r, change) => change(r) as Room, room);
+  const start = newRoom('host', 'Tom', { target: 5000, opening: 750 });
+  const playing = run(start, join('lea', 'Léa'), join('paul', 'Paul'),
+    hostEdit('host', (g) => ({ ...g, players: g.players.filter((p) => p.name !== 'Tom') })), launch());
+  const played = run(playing,
+    act('lea', { type: 'turn', playerId: playing.members.lea, points: 800 }),
+    act('paul', { type: 'turn', playerId: playing.members.paul, points: 900 }));
+  expect(played.game.actions).toHaveLength(2);
+  expect(seatOf(played, 'host')).toEqual({ role: 'host' });
+});
