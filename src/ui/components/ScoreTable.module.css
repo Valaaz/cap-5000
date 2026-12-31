@@ -11,7 +11,7 @@
 }
 .head, .foot { position: sticky; z-index: 3; overflow: hidden; border-radius: var(--sheet-radius, 18px); }
 .head { top: var(--sheet-top, 0px); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.foot { bottom: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.foot { bottom: 0; border-radius: 0 0 var(--foot-radius, 18px) var(--foot-radius, 18px); }
 .body { flex: 1 0 auto; overflow-x: auto; overflow-y: hidden; }
 /* Three tables, one set of column widths. */
 .table {
