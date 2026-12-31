@@ -2,7 +2,7 @@ import '@fontsource/bungee';
 import '@fontsource/lilita-one';
 import './ui/theme/tokens.css';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { purge } from './data/retention';
 import type { Gateway } from './data/gateway';
 import { backToLobby, close, hostEdit, join, launch, leave, newCode, newRoom, parseCode, seatOf, type Refused } from './data/room';
@@ -82,6 +82,17 @@ export function App({ gateway }: { gateway?: Gateway }) {
   useEffect(() => {
     if (room) seeGame(room.game, room.status === 'closed');
   }, [room, seeGame]);
+  // The host moves everyone on: back to the waiting room, or into a game. A phone left on another
+  // screen would miss it, and the game would wait for a turn nobody knows about.
+  const step = room && room.status !== 'closed' ? `${room.status}:${room.game.id}` : null;
+  const lastStep = useRef(step);
+  useEffect(() => {
+    // Not when the room first answers: the app was just opened, on the home menu.
+    if (lastStep.current && step && step !== lastStep.current)
+      // Screens where something is being typed are left alone.
+      setScreen((s) => (s === 'share' || s === 'join' || s === 'setup' ? s : 'room'));
+    if (step) lastStep.current = step;
+  }, [step]);
   const [pastId, setPastId] = useState<string | null>(null);
   useTheme(store.prefs.theme);
   // Reloading for an update is only safe on the home menu: nothing is being typed there.

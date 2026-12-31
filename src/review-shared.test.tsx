@@ -239,3 +239,34 @@ describe('a room that cannot be opened', () => {
     expect(screen.getByRole('status')).toHaveTextContent(message);
   });
 });
+
+describe('the host starts another game in the room', () => {
+  const places: [string, (string | RegExp)[]][] = [
+    ['the leaderboard', ['Classement']],
+    ['the table', ['Classement', 'Voir le tableau détaillé']],
+    ['the home menu', ['Accueil']],
+    ['the past games', ['Accueil', 'Parties passées']],
+  ];
+  it.each(places)('brings a player back to play from %s', async (_, path) => {
+    const { user, host, hostPlays } = await asPlayer();
+    await hostPlays(800);
+    for (const name of path) await user.click(button(name));
+    await host(backToLobby());
+    expect(screen.getByText(/Tu es dans la partie/)).toBeInTheDocument();
+    // They wander off again while everyone waits.
+    if (path[0] === 'Accueil') await user.click(button('Accueil'));
+    for (const name of path.slice(path[0] === 'Accueil' ? 1 : 0)) if (screen.queryByRole('button', { name })) await user.click(button(name));
+    await host(launch());
+    await hostPlays(900);
+    expect(button('Noter les points')).toBeEnabled();
+  });
+
+  it('leaves them on the home menu when the app is just opened', async () => {
+    const server = memoryServer();
+    await server.phone('me').create('K7QM', { ...newRoom('me', 'Tom', settings), status: 'playing' });
+    saveStore(localStorage, { ...emptyStore(), room: { code: 'K7QM' } });
+    render(<App gateway={server.phone('me')} />);
+    await tick();
+    expect(button('Reprendre la partie')).toBeInTheDocument();
+  });
+});
