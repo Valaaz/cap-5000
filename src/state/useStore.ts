@@ -74,6 +74,7 @@ export function useStore() {
         archive: s.current ? [...s.archive, s.current] : keep(s.archive, s.room?.seen),
         current: null,
         room: { code },
+        toQuit: s.toQuit?.filter((other) => other !== code),
         hosted: asHost ? [...(s.hosted ?? []), { code, createdAt: Date.now() }] : s.hosted,
       })),
     [update],
@@ -94,7 +95,8 @@ export function useStore() {
   );
 
   const leaveRoom = useCallback(
-    () => update(({ room, ...s }) => (room ? { ...s, archive: keep(s.archive, room.seen) } : s)),
+    () => update(({ room, ...s }) =>
+      (room ? { ...s, archive: keep(s.archive, room.seen), toQuit: [...(s.toQuit ?? []), room.code] } : s)),
     [update],
   );
 
@@ -103,10 +105,15 @@ export function useStore() {
     [update],
   );
 
+  const quitDone = useCallback(
+    (code: string) => update((s) => ({ ...s, toQuit: s.toQuit?.filter((other) => other !== code) })),
+    [update],
+  );
+
   const setPrefs = useCallback(
     (prefs: Partial<Prefs>) => update((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } })),
     [update],
   );
 
-  return { store, corrupted: loaded.corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted };
+  return { store, corrupted: loaded.corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted, quitDone };
 }

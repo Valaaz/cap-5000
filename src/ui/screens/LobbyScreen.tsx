@@ -19,6 +19,7 @@ type Props = {
   uid: string;
   code: string;
   onEdit: (edit: (game: Game) => Game) => Promise<unknown>;
+  onAdd: (name: string) => void;
   onLaunch: () => void;
   onQuit: () => void;
   onHome: () => void;
@@ -26,7 +27,7 @@ type Props = {
 
 type Player = Game['players'][number];
 
-export function LobbyScreen({ room, uid, code, onEdit, onLaunch, onQuit, onHome }: Props) {
+export function LobbyScreen({ room, uid, code, onEdit, onAdd, onLaunch, onQuit, onHome }: Props) {
   const host = uid === room.hostId;
   const [sheet, setSheet] = useState<'add' | 'launch' | 'quit' | null>(null);
   // The order shown while a move is on its way to the server.
@@ -111,11 +112,7 @@ export function LobbyScreen({ room, uid, code, onEdit, onLaunch, onQuit, onHome 
 
       {sheet === 'add' && (
         <AddPlayerSheet taken={players.map((p) => p.name)} onClose={close}
-          onAdd={(name) => {
-            const player = { id: crypto.randomUUID(), name };
-            void onEdit((g) => ({ ...g, players: [...g.players, player] }));
-            close();
-          }} />
+          onAdd={(name) => { onAdd(name); close(); }} />
       )}
       {sheet === 'launch' && (
         <Sheet title={t('launchQuestion', { n: players.length })} onClose={close}>

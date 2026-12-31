@@ -6,7 +6,7 @@ import { App } from './App';
 import type { Gateway, Outcome } from './data/gateway';
 import { memoryServer } from './data/memoryGateway';
 import { onlineGateway } from './data/onlineGateway';
-import { act as play, backToLobby, launch, newRoom, parseCode, type Change, type Room } from './data/room';
+import { act as play, backToLobby, join, launch, newRoom, parseCode, type Change, type Room } from './data/room';
 import { emptyStore, saveStore, type Store } from './data/storage';
 import { replay } from './domain/replay';
 import { rights } from './domain/rights';
@@ -268,5 +268,80 @@ describe('the host starts another game in the room', () => {
     render(<App gateway={server.phone('me')} />);
     await tick();
     expect(button('Reprendre la partie')).toBeInTheDocument();
+  });
+});
+
+describe('leftover defects of the first review', () => {
+  const day = 24 * 3_600_000;
+  const lobby = async (wrap: (g: Gateway) => Gateway = (g) => g) => {
+    const server = memoryServer();
+    const user = userEvent.setup();
+    render(<App gateway={wrap(server.phone('me'))} />);
+    await user.click(button('Partie partagée'));
+    await user.type(screen.getByRole('textbox', { name: 'Ton pseudo' }), 'Tom');
+    await user.click(button('Créer la partie'));
+    await tick();
+    return { server, user, other: server.phone('other'), code: saved().room!.code };
+  };
+  const peek = async (other: Gateway, code: string) => {
+    let room: Room | undefined;
+    await other.transact(code, (r) => (room = r));
+    return room!;
+  };
+
+  it('never deletes the room this phone is still in', async () => {
+    const server = memoryServer();
+    const gateway = server.phone('me');
+    await gateway.create('AAAA', newRoom('me', 'Tom', settings));
+    saveStore(localStorage, {
+      ...emptyStore(), room: { code: 'AAAA' }, hosted: [{ code: 'AAAA', createdAt: Date.now() - 31 * day }],
+    });
+    render(<App gateway={gateway} />);
+    await tick();
+    expect((await peek(gateway, 'AAAA'))?.hostId).toBe('me');
+  });
+
+  it('closes the room later when it was quit without network', async () => {
+    const { server, user, other, code } = await lobby();
+    await act(async () => server.setOnline('me', false));
+    await user.click(button('Quitter'));
+    await user.click(within(dialog()).getByRole('button', { name: 'Valider' }));
+    await tick();
+    expect((await peek(other, code)).status).toBe('lobby');
+    await act(async () => {
+      server.setOnline('me', true);
+      window.dispatchEvent(new Event('online'));
+    });
+    await tick();
+    expect((await peek(other, code)).status).toBe('closed');
+    expect(saved().toQuit).toEqual([]);
+  });
+
+  it('drops the failure message after a few seconds', async () => {
+    const slow = held();
+    const { user, hostPlays } = await asPlayer(slow.wrap);
+    await hostPlays(800);
+    slow.hold();
+    await loseTurn(user);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await act(() => slow.waiting[0]('offline'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(7000));
+    vi.useRealTimers();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('refuses a guest whose name was taken while being typed', async () => {
+    const slow = held();
+    const { user, other, code } = await lobby(slow.wrap);
+    slow.hold();
+    await user.click(button('Ajouter un joueur sans téléphone'));
+    await user.type(within(dialog()).getByRole('textbox'), 'Léa');
+    await user.click(within(dialog()).getByRole('button', { name: 'Ajouter' }));
+    await act(async () => { await other.transact(code, join('other', 'Léa')); });
+    await act(() => slow.waiting[0]());
+    await tick();
+    expect((await peek(other, code)).game.players).toHaveLength(2);
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce pseudo est déjà pris');
   });
 });

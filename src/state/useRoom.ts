@@ -9,6 +9,8 @@ import { justRecorded, type GameApi } from './useGame';
 
 export const NONE = { record: false, reset: false, undo: false, correct: false, managePlayers: false };
 
+const PROBLEM_SHOWN = 6000;
+
 /** Refused when the game moved on since the screen that asks was drawn. */
 const fromScreen = (seen: Game, change: Change): Change => (room) =>
   room.game.id !== seen.id || room.game.actions.length !== seen.actions.length
@@ -48,6 +50,13 @@ export function useRoom(gateway: Gateway | null, code: string | null) {
       stop?.();
     };
   }, [gateway, code, attempt]);
+
+  // A message about one failed write, not a state to keep on screen.
+  useEffect(() => {
+    if (!problem) return;
+    const timer = setTimeout(() => setProblem(null), PROBLEM_SHOWN);
+    return () => clearTimeout(timer);
+  }, [problem]);
 
   const current = seen?.code === code ? seen : null;
   const room = current?.room;

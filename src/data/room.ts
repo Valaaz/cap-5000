@@ -128,6 +128,16 @@ export const hostEdit = (uid: string, edit: (game: Game) => Game): Change => (ro
   return withGame({ ...room, members }, game);
 };
 
+/** A player without a phone, checked against whoever joined while their name was typed. */
+export const addGuest = (uid: string, name: string): Change => (room) => {
+  if (uid !== room.hostId) return 'notAllowed';
+  if (room.status !== 'lobby') return 'started';
+  const { players } = room.game;
+  if (players.some((p) => normalizeName(p.name) === normalizeName(name))) return 'duplicate';
+  if (players.length >= MAX_PLAYERS) return 'full';
+  return withGame(room, { ...room.game, players: [...players, { id: newId(), name: name.trim() }] });
+};
+
 // A document is limited to 1 MB and every correction is a copy of the whole list.
 const KEPT_CORRECTIONS = 3;
 

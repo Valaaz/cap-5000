@@ -5,7 +5,7 @@ import './ui/theme/tokens.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { purge } from './data/retention';
 import type { Gateway } from './data/gateway';
-import { backToLobby, close, hostEdit, join, launch, leave, newCode, newRoom, parseCode, seatOf, type Refused } from './data/room';
+import { addGuest, backToLobby, close, hostEdit, join, launch, leave, newCode, newRoom, parseCode, seatOf, type Refused } from './data/room';
 import { replay } from './domain/replay';
 import type { Settings } from './domain/types';
 import styles from './App.module.css';
@@ -49,7 +49,7 @@ const JOIN_PROBLEMS: Record<Refused | 'offline', MessageKey> = {
 };
 
 export function App({ gateway }: { gateway?: Gateway }) {
-  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted } = useStore();
+  const { store, corrupted, saveFailed, startGame, updateGame, setPrefs, enterRoom, seeGame, leaveRoom, forgetHosted, quitDone } = useStore();
   const local = useGame(store.current, updateGame);
   const shared = useRoom(gateway ?? null, store.room?.code ?? null);
   const [screen, setScreen] = useState<Screen>('home');
@@ -60,7 +60,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
   // Online rooms are not deleted by the server (that needs a paid plan): their creator does it.
   useEffect(() => {
     if (!gateway) return;
-    const old = (store.hosted ?? []).filter((h) => Date.now() - h.createdAt > ROOM_LIFETIME);
+    const old = (store.hosted ?? [])
+      .filter((h) => h.code !== store.room?.code && Date.now() - h.createdAt > ROOM_LIFETIME);
     // Kept for next time when there is no network.
     for (const { code } of old)
       void gateway.signIn().then(() => gateway.remove(code)).then(() => forgetHosted(code), () => {});
@@ -114,17 +115,32 @@ export function App({ gateway }: { gateway?: Gateway }) {
     : offlineApi ? t('lastSeen')
     : shared.problem === 'offline' ? t('notSent')
     : !shared.online ? t('offline')
-    : shared.problem === 'notAllowed' ? t('notAllowed') : null;
+    : shared.problem === 'notAllowed' || shared.problem === 'duplicate' || shared.problem === 'full'
+      ? t(JOIN_PROBLEMS[shared.problem]) : null;
   const warning = saveFailed ? t('saveFailed') : corrupted ? t('corrupted') : roomWarning;
 
   /** The host leaving closes the room for everyone, a player only gives up their seat. */
+  const sendQuit = (code: string) =>
+    void gateway!.signIn()
+      .then((uid) => gateway!.transact(code, (r) => (seatOf(r, uid)?.role === 'host' ? close()(r) : leave(uid)(r))))
+      // Without network the code stays in `toQuit`, for later.
+      .then((outcome) => { if (outcome === 'ok' || outcome === 'closed') quitDone(code); }, () => {});
   const quitRoom = () => {
     const code = store.room?.code;
     if (!code || !gateway) return;
-    void gateway.signIn().then((uid) =>
-      gateway.transact(code, (r) => (seatOf(r, uid)?.role === 'host' ? close()(r) : leave(uid)(r))));
     leaveRoom();
+    sendQuit(code);
   };
+  // Sent again at launch and whenever the network comes back.
+  const unsent = useRef(store.toQuit);
+  unsent.current = store.toQuit;
+  useEffect(() => {
+    if (!gateway) return;
+    const resend = () => unsent.current?.forEach(sendQuit);
+    resend();
+    window.addEventListener('online', resend);
+    return () => window.removeEventListener('online', resend);
+  }, [gateway]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Runs at once, or after confirmation when a game would be ended. */
   const replacingGame = (go: () => void) => {
     const unfinished = store.room || (store.current?.actions.length && !replay(store.current).winnerId);
@@ -201,7 +217,8 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (room.status === 'lobby')
       return (
         <LobbyScreen room={room} uid={uid} code={code} onHome={() => setScreen('home')} onQuit={quitToHome}
-          onEdit={(edit) => shared.run(hostEdit(uid, edit))} onLaunch={() => void shared.run(launch())} />
+          onEdit={(edit) => shared.run(hostEdit(uid, edit))}
+          onAdd={(name) => void shared.run(addGuest(uid, name))} onLaunch={() => void shared.run(launch())} />
       );
     return (
       // A new game is a new screen: nothing open for the last one stays.

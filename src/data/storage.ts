@@ -11,6 +11,8 @@ export type Store = {
   room?: { code: string; seen?: Game };
   /** The rooms this phone created, to delete the old ones. */
   hosted?: { code: string; createdAt: number }[];
+  /** Rooms left on this phone that the server does not know about yet. */
+  toQuit?: string[];
 };
 
 const KEY = 'cap5000';
