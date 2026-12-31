@@ -1,8 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { memoryServer } from './data/memoryGateway';
+import { ScanScreen } from './ui/screens/ScanScreen';
 
 // jsdom has no camera: the library's browser half is replaced.
 const camera = { readFrame: vi.fn(), stop: vi.fn() };
@@ -65,6 +67,17 @@ describe('scanning the room code', () => {
     await user.click(button('Saisir le code à la place'));
     await act(async () => give(camera));
     expect(camera.stop).toHaveBeenCalled();
+  });
+
+  // A camera that opens too late still attaches its stream to the element it was given.
+  it('never lets an abandoned camera reach the preview on screen', async () => {
+    const { container } = render(<StrictMode><ScanScreen onCode={() => {}} onCancel={() => {}} /></StrictMode>);
+    await tick();
+    const players = vi.mocked(rearCamera).mock.calls.map(([player]) => player);
+    expect(players).toHaveLength(2);
+    expect(players[0]).not.toBe(players[1]);
+    expect(players[0].isConnected).toBe(false);
+    expect(container.querySelector('video')).toBe(players[1]);
   });
 
   it('shows the host a QR code of the room', async () => {

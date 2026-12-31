@@ -8,7 +8,7 @@ import styles from './ScanScreen.module.css';
 type Props = { onCode: (code: string) => void; onCancel: () => void };
 
 export function ScanScreen({ onCode, onCancel }: Props) {
-  const video = useRef<HTMLVideoElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const found = useRef(onCode);
   found.current = onCode;
@@ -16,10 +16,16 @@ export function ScanScreen({ onCode, onCancel }: Props) {
   useEffect(() => {
     let left = false;
     let stop = () => {};
+    // One element per attempt: a camera that opens after being abandoned still attaches its
+    // (stopped) stream to the element it was given.
+    const video = document.createElement('video');
+    video.className = styles.video;
+    video.muted = video.playsInline = video.autoplay = true;
+    preview.current!.append(video);
     void (async () => {
       try {
         const { rearCamera, QRCanvas, frameLoop } = await import('qr/dom.js');
-        const camera = await rearCamera(video.current!);
+        const camera = await rearCamera(video);
         if (left) return camera.stop();
         const canvas = new QRCanvas();
         const cancel = frameLoop(async () => {
@@ -41,6 +47,7 @@ export function ScanScreen({ onCode, onCancel }: Props) {
     return () => {
       left = true;
       stop();
+      video.remove();
     };
   }, []);
 
@@ -49,7 +56,7 @@ export function ScanScreen({ onCode, onCancel }: Props) {
       <TopBar title={t('scan')}>
         <Button variant="pill" onClick={onCancel}>{t('back')}</Button>
       </TopBar>
-      <video ref={video} className={styles.video} muted playsInline autoPlay />
+      <div ref={preview} />
       <p className={styles.message}>{t('aim')}</p>
       <div className={styles.footer}>
         {problem && <div role="status" className={styles.message}>{problem}</div>}

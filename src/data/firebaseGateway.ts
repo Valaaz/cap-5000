@@ -20,7 +20,7 @@ export function firebaseGateway(config: FirebaseOptions, { emulator, name = '[DE
   if (emulator && !known) {
     const host = typeof location === 'undefined' ? '127.0.0.1' : location.hostname;
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-    connectFirestoreEmulator(db, host, 8080);
+    connectFirestoreEmulator(db, host, 8088);
   }
   const room = (roomCode: string) => doc(db, 'rooms', roomCode);
 
