@@ -148,3 +148,12 @@ describe('the code', () => {
     expect(newCode()).toMatch(/^.{4}$/);
   });
 });
+
+it('leaves out of the next game a player who quit during this one, but not one without a phone', () => {
+  const settings = { target: 5000, opening: 750 };
+  const run = (room: Room, ...changes: Change[]) => changes.reduce((r, change) => change(r) as Room, room);
+  const playing = run(newRoom('host', 'Tom', settings), join('lea', 'Léa'),
+    hostEdit('host', (g) => ({ ...g, players: [...g.players, { id: 'mamie', name: 'Mamie' }] })), launch(), leave('lea'));
+  expect(playing.game.players).toHaveLength(3); // their place stays until the game is over
+  expect(run(playing, backToLobby()).game.players.map((p) => p.name)).toEqual(['Tom', 'Mamie']);
+});

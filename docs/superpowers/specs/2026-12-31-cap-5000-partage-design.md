@@ -82,7 +82,7 @@ l'hôte annule *(choix Claude)*.
 - Un joueur qui ferme l'application ou verrouille son téléphone retrouve sa place : son identité
   (connexion anonyme Firebase) reste sur l'appareil. Le navigateur et l'application installée sont
   deux identités différentes.
-- Changement de téléphone ou données effacées : pas de reprise ; l'hôte ne saisit pour ce joueur que s'il a quitté la partie. Pour
+- Changement de téléphone ou données effacées : pas de reprise ; un joueur qui a quitté pendant une partie n'est plus dans le salon à la suivante ; l'hôte ne saisit pour ce joueur que s'il a quitté la partie. Pour
   l'hôte lui-même, la partie ne peut plus être pilotée *(choix Claude, limite acceptée)*.
 - La partie continue si le téléphone de l'hôte est éteint : les joueurs équipés saisissent leurs
   tours ; les tours des joueurs sans téléphone attendent l'hôte.

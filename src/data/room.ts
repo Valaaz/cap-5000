@@ -12,6 +12,8 @@ export type Room = {
   members: Record<string, PlayerId>;
   game: Game;
   undone: Undone;
+  /** Who played this game from their own phone, to tell a departed player from one without. */
+  phones?: PlayerId[];
 };
 
 export type Refused = 'closed' | 'started' | 'duplicate' | 'full' | 'blank' | 'notAllowed';
@@ -61,15 +63,20 @@ export const leave = (uid: string): Change => (room) => {
 };
 
 export const launch = (): Change => (room) =>
-  room.status === 'lobby' && room.game.players.length >= MIN_PLAYERS ? { ...room, status: 'playing' } : 'notAllowed';
+  room.status === 'lobby' && room.game.players.length >= MIN_PLAYERS
+    ? { ...room, status: 'playing', phones: Object.values(room.members) }
+    : 'notAllowed';
 
 /** Same room, same code: the players of the last game wait for the next one. */
 export const backToLobby = (): Change => (room) => {
   if (room.status === 'closed') return 'closed';
   const state = replay(room.game);
+  // Their place was kept until the end of the game, not beyond.
+  const present = new Set(Object.values(room.members));
+  const gone = (id: PlayerId) => !!room.phones?.includes(id) && !present.has(id);
   const players = state.order
     .map((id) => state.players[id])
-    .filter((p) => !p.removed)
+    .filter((p) => !p.removed && !gone(p.id))
     .map(({ id, name }) => ({ id, name }));
   const members = Object.fromEntries(Object.entries(room.members)
     .filter(([uid, id]) => uid === room.hostId || players.some((p) => p.id === id)));
