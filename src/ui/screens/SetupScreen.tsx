@@ -5,6 +5,8 @@ import { t, type MessageKey } from '../../i18n';
 import { Button } from '../components/Button';
 import { SortableList } from '../components/SortableList';
 import { GameSettings } from '../components/GameSettings';
+import { HomeButton } from '../components/HomeButton';
+import { TopBar } from '../components/TopBar';
 import styles from './SetupScreen.module.css';
 
 const NAME_ERRORS: Record<NonNullable<ReturnType<typeof namesError>>, MessageKey> = {
@@ -21,9 +23,10 @@ type Props = {
   onStart: (names: string[], settings: Settings) => void;
   onResume?: () => void;
   onNames?: (names: string[]) => void;
+  onHome?: () => void;
 };
 
-export function SetupScreen({ initialNames = [], onStart, onResume, onNames }: Props) {
+export function SetupScreen({ initialNames = [], onStart, onResume, onNames, onHome }: Props) {
   const [players, setPlayers] = useState(() =>
     (initialNames.length ? initialNames : ['', '']).map((n) => row(n)),
   );
@@ -42,7 +45,7 @@ export function SetupScreen({ initialNames = [], onStart, onResume, onNames }: P
 
   return (
     <main className={styles.screen}>
-      <h1 className={styles.title}>{t('newGame')}</h1>
+      <TopBar title={t('newGame')} leading={onHome && <HomeButton onClick={onHome} />} />
       <GameSettings value={settings} onChange={setSettings} />
 
       <h2 className={styles.subtitle}>{t('playOrder')}</h2>

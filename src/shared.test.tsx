@@ -31,6 +31,14 @@ async function create(user: ReturnType<typeof userEvent.setup>) {
   return saved().room!.code;
 }
 
+/** The Android "back" button: the only way out of the waiting room besides quitting. */
+const back = async () => {
+  const later = () => act(() => new Promise<void>((done) => setTimeout(done, 30)));
+  await later();
+  act(() => history.back());
+  await later();
+};
+
 describe('the home menu', () => {
   it('offers the shared mode only when rooms are available', () => {
     render(<App />);
@@ -329,7 +337,8 @@ describe('the host already has a room', () => {
 
   it('just shows the waiting room when no game is running', async () => {
     const { user, code } = await hosting();
-    await user.click(button('Accueil'));
+    expect(screen.queryByRole('button', { name: 'Accueil' })).not.toBeInTheDocument();
+    await back();
     await user.click(button('Nouvelle partie'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText(code)).toBeInTheDocument();

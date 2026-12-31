@@ -22,12 +22,11 @@ type Props = {
   onAdd: (name: string) => void;
   onLaunch: () => void;
   onQuit: () => void;
-  onHome: () => void;
 };
 
 type Player = Game['players'][number];
 
-export function LobbyScreen({ room, uid, code, onEdit, onAdd, onLaunch, onQuit, onHome }: Props) {
+export function LobbyScreen({ room, uid, code, onEdit, onAdd, onLaunch, onQuit }: Props) {
   const host = uid === room.hostId;
   const [sheet, setSheet] = useState<'add' | 'launch' | 'quit' | null>(null);
   // The order shown while a move is on its way to the server.
@@ -71,9 +70,7 @@ export function LobbyScreen({ room, uid, code, onEdit, onAdd, onLaunch, onQuit, 
 
   return (
     <main className={styles.screen}>
-      <TopBar title={t('lobby')} leading={
-        <button type="button" className={styles.home} aria-label={t('home')} onClick={onHome}>⌂</button>
-      }>
+      <TopBar title={t('lobby')}>
         <Button variant="pill" onClick={() => setSheet('quit')}>{t('quit')}</Button>
       </TopBar>
 

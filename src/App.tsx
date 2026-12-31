@@ -219,7 +219,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
     if (!seatOf(room, uid)) return <RoomNotice text={t('removedByHost')} onLeave={quitToHome} />;
     if (room.status === 'lobby')
       return (
-        <LobbyScreen room={room} uid={uid} code={code} onHome={() => setScreen('home')} onQuit={quitToHome}
+        <LobbyScreen room={room} uid={uid} code={code} onQuit={quitToHome}
           onEdit={(edit) => shared.run(hostEdit(uid, edit))}
           onAdd={(name) => void shared.run(addGuest(uid, name))} onLaunch={() => void shared.run(launch())} />
       );
@@ -255,6 +255,7 @@ export function App({ gateway }: { gateway?: Gateway }) {
       return (
         <SetupScreen
           onNames={setDraft}
+          onHome={() => setScreen('home')}
           initialNames={draft ?? api?.state.order.map((id) => api.state.players[id]).filter((p) => !p.removed).map((p) => p.name)}
           onResume={api ? () => setScreen(gameScreen) : undefined}
           onStart={(names, settings) => replacingGame(() => start(names, settings))}

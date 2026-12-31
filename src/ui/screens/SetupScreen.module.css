@@ -1,5 +1,4 @@
 .screen { composes: screen from './screen.module.css'; }
-.title { font-size: 28px; }
 .subtitle { font-size: 22px; }
 .name { flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; font-size: 19px; }
 .remove {

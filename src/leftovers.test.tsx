@@ -139,3 +139,14 @@ describe('wording', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Installer l’application');
   });
 });
+
+describe('the home button', () => {
+  it('leads back from the new game screen', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(button('Nouvelle partie'));
+    await user.click(button('Accueil'));
+    expect(button('Nouvelle partie')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+});

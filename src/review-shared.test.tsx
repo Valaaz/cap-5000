@@ -143,6 +143,14 @@ describe('a slow or failed write', () => {
   });
 });
 
+/** The Android "back" button: the only way out of the waiting room besides quitting. */
+const back = async () => {
+  const later = () => act(() => new Promise<void>((done) => setTimeout(done, 30)));
+  await later();
+  act(() => history.back());
+  await later();
+};
+
 describe('navigation in a room', () => {
   it('resumes into the room from the setup screen', async () => {
     const { user, host } = await asPlayer();
@@ -254,7 +262,7 @@ describe('the host starts another game in the room', () => {
     await host(backToLobby());
     expect(screen.getByText(/Tu es dans la partie/)).toBeInTheDocument();
     // They wander off again while everyone waits.
-    if (path[0] === 'Accueil') await user.click(button('Accueil'));
+    if (path[0] === 'Accueil') await back();
     for (const name of path.slice(path[0] === 'Accueil' ? 1 : 0)) if (screen.queryByRole('button', { name })) await user.click(button(name));
     await host(launch());
     await hostPlays(900);

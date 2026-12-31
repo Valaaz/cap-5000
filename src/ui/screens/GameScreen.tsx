@@ -7,6 +7,7 @@ import { currentRound } from '../../domain/rounds';
 import { t } from '../../i18n';
 import { justRecorded, type GameApi } from '../../state/useGame';
 import { Button } from '../components/Button';
+import { HomeButton } from '../components/HomeButton';
 import { Card } from '../components/Card';
 import { TopBar } from '../components/TopBar';
 import { Track } from '../components/Track';
@@ -77,11 +78,7 @@ export function GameScreen({ api, onHome, onLeaderboard, onNewGame }: Props) {
   return (
     <main className={styles.screen}>
       <TopBar title={t('appName')} leading={
-        <button type="button" className={styles.home} aria-label={t('home')} onClick={onHome}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z" />
-          </svg>
-        </button>
+        <HomeButton onClick={onHome} />
       }>
         <Button variant="pill" onClick={onLeaderboard}>{t('leaderboard')}</Button>
       </TopBar>
