@@ -162,7 +162,18 @@ describe('input limits', () => {
     expect((code as HTMLInputElement).value.toUpperCase()).toBe('K7QM');
   });
 
-  it.each(['500', '0'])('does not validate %s for a player who has not opened', async (typed) => {
+  it('validates 0 for a player who has not opened, as a lost turn', async () => {
+    seed(game(['Léa', 'Paul']));
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(button('Noter les points'));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByRole('textbox'), '0');
+    await user.click(dialog.getByRole('button', { name: 'Valider' }));
+    expect(button('Au tour de Paul')).toBeInTheDocument();
+  });
+
+  it.each(['500', '700'])('does not validate %s for a player who has not opened', async (typed) => {
     seed(game(['Léa', 'Paul']));
     renderApp();
     const user = userEvent.setup();

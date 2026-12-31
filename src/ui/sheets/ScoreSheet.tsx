@@ -22,7 +22,7 @@ export function ScoreSheet({ state, settings, playerId, onConfirm, onClose }: Pr
   const invalid = !!pointsError(points);
   const total = player.total + points;
   // Not enough to open: that turn is noted with "Tour perdu".
-  const short = !player.opened && points < settings.opening;
+  const short = !player.opened && points > 0 && points < settings.opening;
   const reset = Object.values(state.players).filter(
     (p) => p.id !== playerId && !p.removed && points > 0 && p.total === total,
   );
